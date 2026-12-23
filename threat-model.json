@@ -1,0 +1,442 @@
+{
+  "spec_version": 1,
+  "repository": "https://github.com/gtt-project/redmine_issue_datetime",
+  "commit": "4e03eece31758222b277d63c0e7985ca93f73264",
+  "date": "2026-12-24",
+  "scope_subpath": null,
+  "description": "The plugin runs inside one Redmine process, on Redmine 6.0 or later, and needs\nno other plugin *(documented, README.md, Requirements)*. People use it through\nthe issue form, the issue list and custom fields. Schedulers and sync clients\nuse its JSON API *(documented, README.md, Features)*. An issue without times\nbehaves exactly like stock Redmine *(documented, README.md, opening\nparagraphs)*.",
+  "confidence": {
+    "documented": 75,
+    "inferred": 32
+  },
+  "components": [
+    {
+      "name": "json-api",
+      "entry_points": [
+        "all-four-json-routes",
+        "get-issues-issue-id-datetime",
+        "put-issues-issue-id-datetime",
+        "delete-issues-issue-id-datetime",
+        "get-projects-project-id-issue-datetimes"
+      ],
+      "touches": [],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "README.md, REST API"
+    },
+    {
+      "name": "issue-times",
+      "entry_points": [
+        "issue-form-and-redmine-s-issue-api",
+        "custom-field-of-the-format-date-and-time",
+        "plugin-settings"
+      ],
+      "touches": [
+        "global_state"
+      ],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "README.md, Features"
+    },
+    {
+      "name": "consistency-tasks",
+      "entry_points": [
+        "rake-tasks"
+      ],
+      "touches": [],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "README.md, Consistency tasks"
+    }
+  ],
+  "out_of_scope": [
+    {
+      "item": "redmine-core",
+      "reason": "out of scope per §1.3: sign-in, permissions and issue handling of Redmine itself",
+      "provenance": "inferred",
+      "source": "open question Q1"
+    },
+    {
+      "item": "tests-and-ci",
+      "reason": "out of scope per §1.3: development files that a production Redmine does not load",
+      "provenance": "inferred",
+      "source": "open question Q1"
+    }
+  ],
+  "trust_boundaries": [
+    {
+      "component": "json-api",
+      "boundary": "`json-api`: reachable from any HTTP request to the four routes, with whatever identity Redmine gives that request.",
+      "provenance": "documented",
+      "reachability_precondition": "reachable from any HTTP request to the four routes, with whatever identity Redmine gives that request"
+    },
+    {
+      "component": "issue-times",
+      "boundary": "`issue-times`: reachable from any request in which Redmine creates, changes, copies or shows an issue or a custom value.",
+      "provenance": "documented",
+      "reachability_precondition": "reachable from any request in which Redmine creates, changes, copies or shows an issue or a custom value"
+    },
+    {
+      "component": "consistency-tasks",
+      "boundary": "`consistency-tasks`: reachable only from a shell on the server; no request reaches it.",
+      "provenance": "documented",
+      "reachability_precondition": "reachable only from a shell on the server; no request reaches it"
+    }
+  ],
+  "entry_points": [
+    {
+      "entry_point": "all-four-json-routes",
+      "parameter": "identity-of-the-request-resolved-by-redmine",
+      "attacker_controllable": "yes",
+      "component": "json-api",
+      "caller_must_enforce": "none: read-needs-issue-visibility",
+      "provenance": "documented",
+      "source": "README.md, REST API"
+    },
+    {
+      "entry_point": "get-issues-issue-id-datetime",
+      "parameter": "issue-id-digits-only",
+      "attacker_controllable": "yes",
+      "component": "json-api",
+      "caller_must_enforce": "none: read-needs-issue-visibility",
+      "provenance": "documented",
+      "source": "README.md, REST API"
+    },
+    {
+      "entry_point": "put-issues-issue-id-datetime",
+      "parameter": "starts-at-and-ends-at-a-timestamp",
+      "attacker_controllable": "yes",
+      "component": "json-api",
+      "caller_must_enforce": "none: explicit-offset-required",
+      "provenance": "documented",
+      "source": "README.md, REST API"
+    },
+    {
+      "entry_point": "delete-issues-issue-id-datetime",
+      "parameter": "issue-id",
+      "attacker_controllable": "yes",
+      "component": "json-api",
+      "caller_must_enforce": "none: api-write-needs-attribute-edit",
+      "provenance": "documented",
+      "source": "README.md, REST API"
+    },
+    {
+      "entry_point": "get-projects-project-id-issue-datetimes",
+      "parameter": "project-id-and-updated-since",
+      "attacker_controllable": "yes",
+      "component": "json-api",
+      "caller_must_enforce": "none: read-needs-issue-visibility",
+      "provenance": "documented",
+      "source": "README.md, REST API"
+    },
+    {
+      "entry_point": "get-projects-project-id-issue-datetimes",
+      "parameter": "number-of-rows-in-the-answer-and",
+      "attacker_controllable": "yes",
+      "component": "json-api",
+      "caller_must_enforce": "limit request rates in front of Redmine",
+      "provenance": "inferred",
+      "source": "open question Q8"
+    },
+    {
+      "entry_point": "issue-form-and-redmine-s-issue-api",
+      "parameter": "start-time-due-time-all-day",
+      "attacker_controllable": "yes",
+      "component": "issue-times",
+      "caller_must_enforce": "none: date-and-time-agree",
+      "provenance": "documented",
+      "source": "docs/design.md, section 4 Behavior"
+    },
+    {
+      "entry_point": "custom-field-of-the-format-date-and-time",
+      "parameter": "the-value-yyyy-mm-ddthh-mm-without",
+      "attacker_controllable": "yes",
+      "component": "issue-times",
+      "caller_must_enforce": "none: custom-value-format-checked",
+      "provenance": "documented",
+      "source": "README.md, Custom field format"
+    },
+    {
+      "entry_point": "plugin-settings",
+      "parameter": "trackers-step-and-reference-zone-saved-by",
+      "attacker_controllable": "no",
+      "component": "issue-times",
+      "caller_must_enforce": "run the check task after changing the zone or after writes that bypass Redmine",
+      "provenance": "documented",
+      "source": "README.md, How times are shown"
+    },
+    {
+      "entry_point": "rake-tasks",
+      "parameter": "the-stored-rows-and-dates-the-tasks",
+      "attacker_controllable": "no",
+      "component": "consistency-tasks",
+      "caller_must_enforce": "run the check task after changing the zone or after writes that bypass Redmine",
+      "provenance": "documented",
+      "source": "README.md, Consistency tasks"
+    }
+  ],
+  "environment": {
+    "assumes": [
+      "**Runtime**: Redmine 6.0 or later. CI covers Redmine 6.1 on Ruby 3.4, and Redmine 7.0 on Ruby 3.4 and 4.0, with PostgreSQL.",
+      "**Clock**: times are stored in UTC and shown in one reference zone for everyone.",
+      "**Callbacks**: the mirror between times and dates works through ActiveRecord callbacks."
+    ],
+    "does_not": [
+      "**Other databases**: nothing is claimed for MySQL, SQLite or SQL Server, because CI does not cover them."
+    ],
+    "provenance": "inferred"
+  },
+  "build_variants": [
+    {
+      "name": "enabled-for-trackers",
+      "default": "none",
+      "effect": "no effect on claimed properties",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "README.md, Configuration"
+    },
+    {
+      "name": "time-input-step",
+      "default": "15 minutes",
+      "effect": "no effect on claimed properties",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "README.md, Configuration"
+    },
+    {
+      "name": "reference-time-zone",
+      "default": "application default",
+      "effect": "no effect on claimed properties",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "README.md, How times are shown"
+    }
+  ],
+  "adversaries": {
+    "in_scope": [
+      "anonymous-or-signed-in-user-without-access-to",
+      "user-who-can-see-an-issue-but-not",
+      "user-who-can-edit-issues"
+    ],
+    "out_of_scope": [
+      "administrator-operator-or-anyone-with-a-shell-on"
+    ],
+    "provenance": "inferred"
+  },
+  "properties_provided": [
+    {
+      "property": "read-needs-issue-visibility",
+      "violation_symptom": "info-leak",
+      "severity_tier": "security",
+      "conditions": "The JSON API returns times only for issues the user may see in Redmine, one by one and in the project list (app/controllers/issue_datetimes_controller.rb:65, app/controllers/issue_datetimes_controller.rb:48). Voided by: nothing in the plugin's settings.",
+      "provenance": "documented",
+      "source": "README.md, REST API"
+    },
+    {
+      "property": "api-write-needs-attribute-edit",
+      "violation_symptom": "x-auth-bypass",
+      "severity_tier": "security",
+      "conditions": "A write through the JSON API needs Redmine's permission to edit issue attributes. A user who may only add notes is refused (app/controllers/issue_datetimes_controller.rb:71). Voided by: nothing in the plugin's settings.",
+      "provenance": "documented",
+      "source": "README.md, REST API"
+    },
+    {
+      "property": "explicit-offset-required",
+      "violation_symptom": "wrong-output",
+      "severity_tier": "correctness",
+      "conditions": "The JSON API accepts a timestamp only with an explicit offset, so a request means the same on every server. Anything else is refused with an error. Voided by: nothing in the plugin's settings.",
+      "provenance": "documented",
+      "source": "README.md, REST API"
+    },
+    {
+      "property": "date-and-time-agree",
+      "violation_symptom": "wrong-output",
+      "severity_tier": "correctness",
+      "conditions": "After a normal save, the date in Redmine and the date part of the stored time are the same day in the reference zone. A copied issue keeps its times. Voided by: changes that bypass ActiveRecord callbacks, and a later change of the reference zone.",
+      "provenance": "documented",
+      "source": "docs/design.md, section 2 Approach"
+    },
+    {
+      "property": "custom-value-format-checked",
+      "violation_symptom": "wrong-output",
+      "severity_tier": "correctness",
+      "conditions": "A value of a \"Date and time\" custom field is a valid local timestamp in the one stored format, or it is refused. Voided by: nothing in the plugin's settings.",
+      "provenance": "documented",
+      "source": "README.md, Custom field format"
+    },
+    {
+      "property": "stock-behaviour-kept",
+      "violation_symptom": "crash",
+      "severity_tier": "correctness",
+      "conditions": "An issue without times, or of a tracker that is not enabled, behaves as in stock Redmine. Voided by: nothing in the plugin's settings.",
+      "provenance": "documented",
+      "source": "README.md, opening paragraphs"
+    }
+  ],
+  "properties_not_provided": [
+    {
+      "property": "viewer-time-zones",
+      "reason": "Conversion of times to each viewer's own time zone. stated",
+      "false_friend": false,
+      "provenance": "documented",
+      "source": "README.md, How times are shown"
+    },
+    {
+      "property": "mirror-without-callbacks",
+      "reason": "Agreement of dates and times after raw SQL, update_column or a restored database. stated; the check task reports it",
+      "false_friend": false,
+      "provenance": "documented",
+      "source": "README.md, Consistency tasks"
+    },
+    {
+      "property": "parent-time-rollup",
+      "reason": "Times on a parent issue that are derived from its children. The rollup stays date-only. stated",
+      "false_friend": false,
+      "provenance": "documented",
+      "source": "docs/design.md, section 4 Behavior"
+    },
+    {
+      "property": "bulk-response-limit",
+      "reason": "A limit, paging or a rate limit for the project list. absence-based",
+      "false_friend": false,
+      "provenance": "inferred",
+      "source": "open question Q8"
+    },
+    {
+      "property": "write-conflict-detection",
+      "reason": "Detection of two people changing the same time at once. absence-based",
+      "false_friend": false,
+      "provenance": "inferred",
+      "source": "open question Q9"
+    },
+    {
+      "property": "repair-as-one-transaction",
+      "reason": "A repair that is applied completely or not at all. absence-based",
+      "false_friend": false,
+      "provenance": "inferred",
+      "source": "open question Q9"
+    },
+    {
+      "property": "existence-hiding",
+      "reason": "Hiding that an issue id exists. An issue the user may not see answers 403 and a missing one 404. absence-based",
+      "false_friend": false,
+      "provenance": "inferred",
+      "source": "open question Q7"
+    },
+    {
+      "property": "list-of-cleared-times",
+      "reason": "A list of times that were cleared since a given moment. absence-based",
+      "false_friend": true,
+      "provenance": "inferred",
+      "source": "open question Q8"
+    },
+    {
+      "property": "transport-security",
+      "reason": "Protection of requests on the network. TLS is the operator's. absence-based",
+      "false_friend": false,
+      "provenance": "inferred",
+      "source": "open question Q6"
+    }
+  ],
+  "attack_classes": [
+    "read-times-of-issues-they-may-not-see",
+    "change-dates-or-times",
+    "store-inconsistent-data",
+    "slow-the-server-down"
+  ],
+  "downstream_responsibilities": [
+    "Serve Redmine over https, because API keys travel with every request.",
+    "Limit request rates in front of Redmine if untrusted users can reach the API.",
+    "Run the check task after raw SQL, a restore or a change of the reference zone.",
+    "API clients: send timestamps with an offset."
+  ],
+  "known_misuse": [
+    {
+      "pattern": "Changing the reference zone on an instance with stored times",
+      "why_unsafe": "**Changing the reference zone on an instance with stored times.** Stored moments can then fall on another day than the issue's date. Instead: change it before use, or run the check task afterwards.",
+      "instead": "change it before use, or run the check task afterwards"
+    },
+    {
+      "pattern": "Polling the project list and treating absent rows as unchanged",
+      "why_unsafe": "**Polling the project list and treating absent rows as unchanged.** A cleared time leaves no row, so the client keeps an old one. Instead: read the full list from time to time and compare.",
+      "instead": "read the full list from time to time and compare"
+    }
+  ],
+  "known_non_findings": [
+    {
+      "reported_as": "\"times ignore the user's time zone\"",
+      "why_safe": "Covers issue-times; symptom 'wrong-output'. Exact-match conditions (§1.15): the time shown is correct in the configured reference zone.",
+      "cites": "properties_not_provided[0]",
+      "suppression": "the time shown is correct in the configured reference zone"
+    },
+    {
+      "reported_as": "\"the custom field stores a timestamp without a time zone\"",
+      "why_safe": "Covers issue-times; symptom 'wrong-output'. Exact-match conditions (§1.15): the value has the documented local format and is read in the reference zone.",
+      "cites": "properties_not_provided[0]",
+      "suppression": "the value has the documented local format and is read in the reference zone"
+    }
+  ],
+  "dispositions": [
+    "valid",
+    "valid_hardening",
+    "out_of_model_trusted_input",
+    "out_of_model_adversary",
+    "out_of_model_unsupported_component",
+    "out_of_model_non_default_build",
+    "by_design_disclaimed",
+    "known_non_finding",
+    "model_gap"
+  ],
+  "open_questions": [
+    {
+      "claim": "Q1: Are the scope and the roles right?",
+      "field": "description",
+      "proposed": "yes. One Redmine instance, administrators trusted, every other user trusted only for what Redmine grants, `test/` and `.github/` out of scope"
+    },
+    {
+      "claim": "Q2: Which databases are supported?",
+      "field": "environment",
+      "proposed": "PostgreSQL, as in CI. Others may work, and nothing is claimed for them"
+    },
+    {
+      "claim": "Q3: Is it right that the plugin starts no processes, opens no connections, and reads no files or environment variables?",
+      "field": "environment",
+      "proposed": "yes, and a change to that is a trigger for §1.16"
+    },
+    {
+      "claim": "Q4: Which channel should receive security reports?",
+      "field": "§1.1",
+      "proposed": "the GTT Project policy that already applies to all repositories: GitHub private vulnerability reporting first, and the e-mail address in that policy as the fallback. Please confirm that someone reads that mailbox"
+    },
+    {
+      "claim": "Q5: Are the access rules in §1.11 complete and worded correctly?",
+      "field": "properties_provided",
+      "proposed": "yes for this draft. Please check the wording before the model is accepted"
+    },
+    {
+      "claim": "Q6: Are administrators, server operators and the network out of scope as attackers?",
+      "field": "out_of_scope",
+      "proposed": "yes. TLS and administrator accounts are the operator's job"
+    },
+    {
+      "claim": "Q7: May the API tell a hidden issue (403) from a missing one (404)?",
+      "field": "properties_not_provided",
+      "proposed": "yes, because Redmine's own issue pages do the same"
+    },
+    {
+      "claim": "Q8: Is it acceptable that the project list has no limit and does not report cleared times?",
+      "field": "entry_points",
+      "proposed": "yes for now, as a stated limit. Paging would move it to §1.11"
+    },
+    {
+      "claim": "Q9: Is \"the last write wins\" acceptable for the plugin's API and the repair task?",
+      "field": "properties_not_provided",
+      "proposed": "yes, as a stated limit"
+    },
+    {
+      "claim": "Q10: How is this model kept up to date?",
+      "field": "§1.1",
+      "proposed": "`strict` policy, bound again to each release and first of all after the currently open pull requests are merged"
+    }
+  ]
+}
