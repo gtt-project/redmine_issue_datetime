@@ -162,4 +162,15 @@ class SyncEdgeCasesTest < ActiveSupport::TestCase
     assert @issue.save
     assert_equal second, @issue.reload.issue_datetime.starts_at
   end
+
+  # 01:58 before the change rounds up to 02:00, when the clock shows 01:00.
+  test 'rounding across a clock change moves a timestamp by minutes, not by an hour' do
+    enable_issue_datetime(@tracker_id, zone: 'Eastern Time (US & Canada)')
+    @issue.start_date = Date.new(2026, 11, 1)
+    @issue.due_date = nil
+    @issue.start_time = Time.utc(2026, 11, 1, 5, 58)
+    assert @issue.save
+
+    assert_equal Time.utc(2026, 11, 1, 6, 0), @issue.reload.issue_datetime.starts_at
+  end
 end

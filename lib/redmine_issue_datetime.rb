@@ -116,7 +116,7 @@ module RedmineIssueDatetime
     local = instant.in_time_zone(reference_zone).change(sec: 0)
     minutes = snap_to_step(minutes_of(local))
     snapped = local + (minutes - minutes_of(local)).minutes
-    return snapped if snapped.to_date == date && minutes_of(snapped) == minutes
+    return snapped if snapped.to_date == date
 
     local_time(date, minutes)
   end
