@@ -30,6 +30,16 @@ module RedmineIssueDatetime
       conditions.join(' AND ')
     end
 
+    # A timestamp without an offset means the reference zone, like the stored
+    # values; core would read it in the time zone of the server.
+    def parse_date(arg)
+      return super unless @datetime_bounds && arg.to_s.include?('T')
+
+      RedmineIssueDatetime.reference_zone.parse(arg)
+    rescue ArgumentError
+      nil
+    end
+
     def datetime_custom_field?(field)
       custom_field = available_filters[field] && available_filters[field][:field]
       custom_field.respond_to?(:format) && custom_field.format.is_a?(DatetimeFormat)

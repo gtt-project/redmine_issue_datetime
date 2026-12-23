@@ -43,6 +43,7 @@ class DatetimeFilterTest < ActiveSupport::TestCase
 
   test 'a timestamp bound is read in the reference zone' do
     assert_equal [3, 7], ids_for('>=', ['2026-08-02T20:00:00Z'])
+    assert_equal [3, 7], ids_for('>=', ['2026-08-03T16:00'])
   end
 
   test 'relative operators and presence work' do
