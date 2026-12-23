@@ -90,7 +90,9 @@ tracks widening the scope).
 
 All endpoints are JSON and use Redmine's regular API authentication.
 Reading requires issue visibility; writing requires permission to edit
-issue attributes.
+issue attributes. A time follows the rules of its date: when the workflow
+makes the start or due date read-only, or a parent's dates are calculated
+from its subtasks, a write to that side answers 403.
 
 ```
 GET    /issues/:issue_id/datetime.json

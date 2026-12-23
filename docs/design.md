@@ -150,6 +150,9 @@ DELETE /issues/:issue_id/datetime.json
 
 Timestamps in ISO 8601 with offset. Permissions follow the issue: reading
 requires issue visibility, writing requires edit permission on the issue.
+In the endpoint, the form and Redmine's own issue API alike, a time can be
+changed only where its date can: read-only fields of the workflow, disabled
+core fields and dates derived from subtasks apply to it as well.
 
 Bulk read for consumers like schedulers:
 

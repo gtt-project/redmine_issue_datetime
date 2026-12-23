@@ -15,8 +15,15 @@ module RedmineIssueDatetime
     included do
       has_one :issue_datetime, dependent: :destroy
 
-      safe_attributes 'start_time', 'due_time', 'all_day',
-                      if: ->(issue, _user) { RedmineIssueDatetime.enabled_for?(issue.tracker_id) }
+      safe_attributes 'start_time',
+                      if: ->(issue, user) { issue.issue_time_editable?('start_date', user) }
+      safe_attributes 'due_time',
+                      if: ->(issue, user) { issue.issue_time_editable?('due_date', user) }
+      # "All day" clears both times, so it needs both.
+      safe_attributes 'all_day',
+                      if: lambda { |issue, user|
+                        %w[start_date due_date].all? { |date| issue.issue_time_editable?(date, user) }
+                      }
 
       validate :validate_issue_datetime_range
       before_save :prepare_issue_datetime_sync, prepend: true
@@ -33,6 +40,18 @@ module RedmineIssueDatetime
       ensure
         @issue_datetime_rescheduling = false
       end
+    end
+
+    # Whether the user may change the time belonging to start_date or due_date.
+    # The rules are the ones core applies to the date itself. safe_attribute?
+    # cannot be asked for the date here, because it evaluates the conditions of
+    # all safe attributes, including the ones calling this.
+    def issue_time_editable?(date_attribute, user = User.current)
+      RedmineIssueDatetime.enabled_for?(tracker_id) &&
+        (new_record? || attributes_editable?(user)) &&
+        !dates_derived? &&
+        disabled_core_fields.exclude?(date_attribute) &&
+        read_only_attribute_names(user).exclude?(date_attribute)
     end
 
     def start_time=(value)

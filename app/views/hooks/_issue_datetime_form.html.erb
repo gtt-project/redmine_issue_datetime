@@ -10,6 +10,10 @@
     aria-label instead.
   %>
   <div id="issue-datetime-fields" class="issue-datetime-pending">
+    <%# Not safe_attribute?: core caches it from before a tracker or status change. %>
+    <% start_editable = issue.issue_time_editable?('start_date') %>
+    <% due_editable = issue.issue_time_editable?('due_date') %>
+    <% if start_editable %>
     <span class="issue-datetime-inline" data-issue-datetime-target="start_date_area">
       <%= form.time_field :start_time,
                           step: RedmineIssueDatetime.time_step_seconds,
@@ -18,6 +22,8 @@
                           aria: {label: l(:field_start_time)},
                           title: "#{l(:field_start_time)} (#{RedmineIssueDatetime.reference_zone.name})" %>
     </span>
+    <% end %>
+    <% if due_editable %>
     <span class="issue-datetime-inline" data-issue-datetime-target="due_date_area">
       <%= form.time_field :due_time,
                           step: RedmineIssueDatetime.time_step_seconds,
@@ -25,12 +31,19 @@
                           class: 'issue-datetime-time',
                           aria: {label: l(:field_due_time)},
                           title: "#{l(:field_due_time)} (#{RedmineIssueDatetime.reference_zone.name})" %>
-      <span class="issue-datetime-zone"><%= RedmineIssueDatetime.zone_name %></span>
     </span>
+    <% end %>
+    <% if start_editable || due_editable %>
+    <span class="issue-datetime-zone" data-issue-datetime-target="<%= due_editable ? 'due_date_area' : 'start_date_area' %>">
+      <%= RedmineIssueDatetime.zone_name %>
+    </span>
+    <% end %>
+    <% if start_editable && due_editable %>
     <span class="issue-datetime-allday" data-issue-datetime-target="due_date_area">
       <%= check_box_tag 'issue[all_day]', '1', issue.all_day,
                         id: 'issue_all_day', class: 'issue-datetime-all-day' %>
       <label for="issue_all_day"><%= l(:field_all_day) %></label>
     </span>
+    <% end %>
   </div>
 <% end %>
