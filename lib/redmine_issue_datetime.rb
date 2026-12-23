@@ -81,30 +81,56 @@ module RedmineIssueDatetime
   # Combines a core date with a submitted time-of-day input.
   #
   #   date      the issue's start_date or due_date (may be nil)
-  #   input     "HH:MM" to set, "" to clear, nil when not submitted
+  #   input     "HH:MM" to set, "" to clear, nil when not submitted; a Time is
+  #             accepted from code that already knows the exact instant
   #   previous  the currently stored timestamp (may be nil)
   #
-  # When no input was submitted, the stored time of day is kept and
-  # re-anchored on the (possibly changed) date. Unparsable input is
-  # treated as not submitted.
+  # When no input was submitted, or it repeats the stored time of day, the
+  # stored time is kept and re-anchored on the (possibly changed) date without
+  # rounding: a form submits its time fields on every edit, and that must not
+  # move a time nobody changed. Unparsable input is treated as not submitted.
   def self.combine(date, input, previous)
     return nil if date.nil?
+    return combine_instant(date, input) if input.acts_like?(:time)
 
     submitted = input.nil? ? nil : input.to_s.strip
     return nil if submitted == ''
 
     match = submitted && TIME_OF_DAY.match(submitted)
-    hour, minute =
-      if match
-        snap_to_step((match[1].to_i * 60) + match[2].to_i).divmod(60)
-      elsif previous
-        prev = previous.in_time_zone(reference_zone)
-        [prev.hour, prev.min]
-      end
-    return nil if hour.nil?
+    minutes = match && ((match[1].to_i * 60) + match[2].to_i)
+    stored = previous&.in_time_zone(reference_zone)
+    stored_minutes = stored && minutes_of(stored)
+    if minutes.nil? || minutes == stored_minutes
+      return previous if stored.nil? || stored.to_date == date
 
-    reference_zone.local(date.year, date.month, date.day, hour, minute)
+      minutes = stored_minutes
+    else
+      minutes = snap_to_step(minutes)
+    end
+    local_time(date, minutes)
   end
+
+  # Like combine, for an exact instant. Going through "HH:MM" would lose which
+  # of the two passes is meant in the hour repeated when clocks go back.
+  def self.combine_instant(date, instant)
+    local = instant.in_time_zone(reference_zone).change(sec: 0)
+    minutes = snap_to_step(minutes_of(local))
+    snapped = local + (minutes - minutes_of(local)).minutes
+    return snapped if snapped.to_date == date && minutes_of(snapped) == minutes
+
+    local_time(date, minutes)
+  end
+  private_class_method :combine_instant
+
+  def self.local_time(date, minutes)
+    reference_zone.local(date.year, date.month, date.day, *minutes.divmod(60))
+  end
+  private_class_method :local_time
+
+  def self.minutes_of(local)
+    (local.hour * 60) + local.min
+  end
+  private_class_method :minutes_of
 
   # Rounds minutes-since-midnight to the nearest configured interval, so a
   # value typed past the widget (or sent to the API) still lands on the grid
