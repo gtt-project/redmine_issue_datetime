@@ -87,6 +87,15 @@ Rules:
   after_save callback writes the journal), and persisted to the sidecar
   row in `after_save`.
 - Clearing the date clears the corresponding timestamp.
+- Changing only a time also updates `updated_on` and `lock_version` of the
+  issue, so API clients and concurrent edits notice it.
+- An existing row keeps following date changes while its tracker is
+  switched off; only the time inputs are ignored then.
+- A due time before the start time is a validation error. It is not checked
+  where core moves the dates itself (from subtasks, or after a preceding
+  issue), because core ignores a refused save there, or while the tracker is
+  switched off, because the times are hidden. The new dates are then kept
+  and a due time that no longer fits is dropped.
 - Clearing the time (back to "all day") deletes or nulls the sidecar value;
   the core date stays.
 
@@ -141,6 +150,9 @@ DELETE /issues/:issue_id/datetime.json
 
 Timestamps in ISO 8601 with offset. Permissions follow the issue: reading
 requires issue visibility, writing requires edit permission on the issue.
+In the endpoint, the form and Redmine's own issue API alike, a time can be
+changed only where its date can: read-only fields of the workflow, disabled
+core fields and dates derived from subtasks apply to it as well.
 
 Bulk read for consumers like schedulers:
 

@@ -90,7 +90,9 @@ tracks widening the scope).
 
 All endpoints are JSON and use Redmine's regular API authentication.
 Reading requires issue visibility; writing requires permission to edit
-issue attributes.
+issue attributes. A time follows the rules of its date: when the workflow
+makes the start or due date read-only, or a parent's dates are calculated
+from its subtasks, a write to that side answers 403.
 
 ```
 GET    /issues/:issue_id/datetime.json
@@ -111,7 +113,13 @@ curl -X PUT -H 'Content-Type: application/json' \
 
 A timestamp sets both the core date and the time; `null` clears the time
 and keeps the date; omitted keys are left untouched. `DELETE` clears all
-times (back to "all day") and keeps the dates.
+times (back to "all day") and keeps the dates. Writes are refused with
+422 when times are not enabled for the tracker of the issue.
+
+`updated_since` returns rows changed since that instant. An issue whose
+times were cleared has no row any more, so it is not reported; clients
+that need to notice this can compare against a full read, or watch
+`updated_on` of the issue, which changes with every time change.
 
 ## Consistency tasks
 
