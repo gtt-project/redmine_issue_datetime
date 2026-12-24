@@ -1,2 +1,5 @@
 *.log
 .DS_Store
+
+# Working files of the threat model tooling
+/.threat-model/
