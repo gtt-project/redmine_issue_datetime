@@ -24,12 +24,14 @@ module RedmineIssueDatetime
       prepend Rescheduling
     end
 
-    # Core moves the issues that follow a changed one with reschedule_on and
+    # Core moves the issues that follow a changed one with reschedule_on! and
     # ignores a refused save, so the validation must not stand in the way.
     module Rescheduling
-      def reschedule_on(date)
+      def reschedule_on!(*)
         @issue_datetime_rescheduling = true
         super
+      ensure
+        @issue_datetime_rescheduling = false
       end
     end
 
@@ -145,7 +147,6 @@ module RedmineIssueDatetime
       @start_time_input = nil
       @due_time_input = nil
       @all_day_input = nil
-      @issue_datetime_rescheduling = nil
       return if pending.nil?
 
       record = issue_datetime || build_issue_datetime
@@ -158,12 +159,27 @@ module RedmineIssueDatetime
       end
     end
 
+    # The same clock time on the same day is a different moment only in the hour
+    # that is repeated when clocks go back.
+    def other_pass_of_repeated_hour?(old_value, new_value)
+      return false if old_value.nil? || new_value.nil? || old_value == new_value
+
+      zone = RedmineIssueDatetime.reference_zone
+      old_value.in_time_zone(zone).to_date == new_value.in_time_zone(zone).to_date
+    end
+
     def journalize_issue_datetime(prop_key, old_value, new_value)
       return unless current_journal
 
       old_text = RedmineIssueDatetime.format_time_of_day(old_value)
       new_text = RedmineIssueDatetime.format_time_of_day(new_value)
-      return if old_text == new_text
+      if old_text == new_text
+        return unless other_pass_of_repeated_hour?(old_value, new_value)
+
+        old_text, new_text = [old_value, new_value].zip([old_text, new_text]).map do |value, text|
+          "#{text} #{RedmineIssueDatetime.zone_abbreviation(value)}"
+        end
+      end
 
       current_journal.details << JournalDetail.new(
         property: 'attr', prop_key: prop_key,

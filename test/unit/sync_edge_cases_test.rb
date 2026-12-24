@@ -173,4 +173,23 @@ class SyncEdgeCasesTest < ActiveSupport::TestCase
 
     assert_equal Time.utc(2026, 11, 1, 6, 0), @issue.reload.issue_datetime.starts_at
   end
+
+  test 'the history shows a change to the other pass of a repeated hour' do
+    enable_issue_datetime(@tracker_id, zone: 'Eastern Time (US & Canada)')
+    @issue.update!(start_date: Date.new(2026, 11, 1), due_date: nil, start_time: Time.utc(2026, 11, 1, 5, 30))
+    @issue.reload.init_journal(User.find(1))
+    @issue.update!(start_time: Time.utc(2026, 11, 1, 6, 30))
+
+    detail = @issue.journals.reload.last.details.find { |d| d.prop_key == 'start_time' }
+    assert_equal ['01:30 EDT', '01:30 EST'], [detail.old_value, detail.value]
+  end
+
+  test 'times are validated again after core failed to move the issue' do
+    @issue.subject = ''
+    @issue.reschedule_on!(Date.new(2026, 8, 10))
+    @issue.reload
+    @issue.due_date = @issue.start_date
+
+    assert_not @issue.valid?
+  end
 end
