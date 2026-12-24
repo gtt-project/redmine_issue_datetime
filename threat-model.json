@@ -180,7 +180,7 @@
       "parameter": "trackers-step-and-reference-zone-saved-by",
       "attacker_controllable": "no",
       "component": "issue-times",
-      "caller_must_enforce": "run the check task after changing the zone or after writes that bypass Redmine",
+      "caller_must_enforce": "run the check task after changing the zone or after writes that bypass Redmine, and the repair task if it finds something",
       "provenance": "documented",
       "source": "README.md, How times are shown"
     },
@@ -189,7 +189,7 @@
       "parameter": "the-stored-rows-and-dates-the-tasks",
       "attacker_controllable": "no",
       "component": "consistency-tasks",
-      "caller_must_enforce": "run the check task after changing the zone or after writes that bypass Redmine",
+      "caller_must_enforce": "run the check task after changing the zone or after writes that bypass Redmine, and the repair task if it finds something",
       "provenance": "documented",
       "source": "README.md, Consistency tasks"
     }
@@ -225,7 +225,7 @@
     {
       "name": "reference-time-zone",
       "default": "application default",
-      "effect": "no effect on claimed properties",
+      "effect": "narrows date-and-time-agree",
       "discouraged": false,
       "provenance": "documented",
       "source": "README.md, How times are shown"
@@ -391,14 +391,14 @@
   "downstream_responsibilities": [
     "Serve Redmine over https, because API keys travel with every request.",
     "Limit request rates in front of Redmine if untrusted users can reach the API.",
-    "Run the check task after raw SQL, a restore or a change of the reference zone.",
+    "Run the check task after raw SQL, a restore or a change of the reference zone. It only reports; run the repair task if it finds something.",
     "API clients: send timestamps with an offset."
   ],
   "known_misuse": [
     {
       "pattern": "Changing the reference zone on an instance with stored times",
-      "why_unsafe": "**Changing the reference zone on an instance with stored times.** Stored moments can then fall on another day than the issue's date. Instead: change it before use, or run the check task afterwards.",
-      "instead": "change it before use, or run the check task afterwards"
+      "why_unsafe": "**Changing the reference zone on an instance with stored times.** Stored moments can then fall on another day than the issue's date. Instead: change it before use, or run the check task afterwards and the repair task if it finds something.",
+      "instead": "change it before use, or run the check task afterwards and the repair task if it finds something"
     },
     {
       "pattern": "Polling the project list and treating absent rows as unchanged",

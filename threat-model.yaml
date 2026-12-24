@@ -1,7 +1,7 @@
 # threat-model.yaml: derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: redmine_issue_datetime
-prose_version: threat-model.md@sha256:b137224bb75a2f18466da481e18298615bde4b8dfd7b90104b71817388e4ad30
+prose_version: threat-model.md@sha256:92ba615d1a1d4080267f374d220bebf898c5360032f13a098febe9d29432ee37
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -227,7 +227,7 @@ entry_points:
     control_kinds:
     - data
     obligation_id: run-the-check-task
-    caller_must_enforce: run the check task after changing the zone or after writes that bypass Redmine
+    caller_must_enforce: run the check task after changing the zone or after writes that bypass Redmine, and the repair task if it finds something
     provenance:
       kind: documented
       source: README.md, How times are shown
@@ -239,7 +239,7 @@ entry_points:
     control_kinds:
     - data
     obligation_id: run-the-check-task
-    caller_must_enforce: run the check task after changing the zone or after writes that bypass Redmine
+    caller_must_enforce: run the check task after changing the zone or after writes that bypass Redmine, and the repair task if it finds something
     provenance:
       kind: documented
       source: README.md, Consistency tasks
@@ -563,7 +563,7 @@ dependencies:
     kind: maintainer
     date: 2026-12
 build_policy:
-  security_relevant_flags_present: false
+  security_relevant_flags_present: true
   provenance:
     kind: documented
     source: README.md, Configuration
@@ -586,9 +586,11 @@ build_flags:
     source: README.md, Configuration
 - name: reference-time-zone
   default: application default
-  security_relevant: false
+  security_relevant: true
   maintainer_stance: supported
-  affects_properties: []
+  affects_properties:
+  - property_id: date-and-time-agree
+    effect: narrows
   provenance:
     kind: documented
     source: README.md, How times are shown
@@ -800,7 +802,7 @@ downstream_responsibilities:
     date: 2026-12
 - id: check-after-bypassing-writes
   component: consistency-tasks
-  statement: Run the check task after raw SQL, a restore or a change of the reference zone.
+  statement: Run the check task after raw SQL, a restore or a change of the reference zone. It only reports; run the repair task if it finds something.
   enforces:
   - run-the-check-task
   - mirror-without-callbacks
@@ -821,7 +823,7 @@ known_misuses:
   - issue-times
   - consistency-tasks
   pattern: Changing the reference zone on an instance with stored times
-  safer_alternative: change it before use, or run the check task afterwards
+  safer_alternative: change it before use, or run the check task afterwards and the repair task if it finds something
   provenance:
     kind: documented
     source: README.md, How times are shown
