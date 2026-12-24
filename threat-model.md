@@ -10,8 +10,8 @@
   model as it stood at *N*. Unmerged branches and open pull requests are not
   modeled.
 - **Date**: 2026-12-24.
-- **Authors**: draft written with AI assistance for the maintainers to review.
-  No maintainer has confirmed it yet.
+- **Authors**: draft written with AI assistance. A maintainer answered its open
+  questions and accepted the model in 2026-12.
 - **Generation metadata**:
   - Model/agent: Claude Opus 5.6 (`claude-opus-5-6`), run inside Claude Code.
   - Effort level: session default.
@@ -23,18 +23,17 @@
 - **Reporting cross-reference**: findings against §1.11 go to the maintainers
   privately, as `SECURITY.md` describes. Findings under §1.3 and §1.12 are
   answered by citing this document.
-- **Status**: draft, 2026-12. An **inferred** claim may escalate a report but
-  never close it, and an **assumption** closes only what the triage policy
+- **Status**: accepted, 2026-12. An **inferred** claim may escalate a report
+  but never close it, and an **assumption** closes only what the triage policy
   permits.
 - **Triage policy**: `strict`. An **assumption** behaves like an **inferred**
   claim: it escalates and never closes.
 - **Provenance legend**: *(documented, source)* = stated in the named project
-  document or code comment; *(maintainer, YYYY-MM)* = confirmed by a maintainer
-  (none yet); *(assumption, QN)* = a conservative default that waits for the
-  answer to question `QN` in §1.18; *(inferred, QN)* = still open as question
-  `QN`.
+  document or code comment; *(maintainer, YYYY-MM)* = confirmed by a
+  maintainer. *(assumption, QN)* and *(inferred, QN)* would mark claims that
+  wait for an answer; there are none.
 - **Glossary**: a short key is at the end of this document.
-- **Confidence**: 84 documented / 0 maintainer / 0 inferred / 29 assumption.
+- **Confidence**: 84 documented / 29 maintainer / 0 inferred / 0 assumption.
 - **Backtest note**: routed a 19-item corpus in 10 clusters over all 3 in-scope
   component families: 12 items with a real historical outcome, taken from fix
   commits of this repository, and 7 synthesized. Dispositions: 12 `VALID`, 3
@@ -42,8 +41,8 @@
   `KNOWN-NON-FINDING`, 2 `MODEL-GAP`. Fail-safe figure: 0 of the 12
   historically-fixed items route to a closing disposition. The `MODEL-GAP`
   items are the order of lines in a report and the results of custom field
-  filters, and are left open. Of the 5 closing routes, 3 close and 2 escalate,
-  because they rest on an **assumption**. The routing table is not published.
+  filters, and are left open. All 5 closing routes rest on a **documented** or
+  **maintainer** claim. The routing table is not published.
 - **Sibling models**: none. `redmine_gtt_scheduler` uses this plugin and is not
   described here.
 
@@ -62,7 +61,7 @@ small JSON API.
 > 6. Apply the §1.17 precedence order, beginning with an exact §1.15 match, and assign exactly one disposition. If none fits, use `MODEL-GAP` and trigger §1.16.
 > 7. **Before closing, check the provenance of the claim that licenses it.** Only **documented** and **maintainer** claims close a report under this policy. A disclaimer marked "absence-based" never closes a security-critical report.
 >
-> Record a closing route as `closed`, `provisional` or `escalated`. While this model is a draft, `escalated` is a normal outcome.
+> Record a closing route as `closed`, `provisional` or `escalated`.
 
 ## 1.2 Scope and intended use
 
@@ -79,7 +78,7 @@ Roles:
   choose the trackers, the step and the reference time zone, and run the
   consistency tasks *(documented, README.md, Configuration)*.
 - **Redmine user**: trusted only for what Redmine grants. This includes the
-  anonymous user where the instance allows it *(assumption, Q1)*.
+  anonymous user where the instance allows it *(maintainer, 2026-12)*.
 - **API client author**: an integrator who reads and writes times through the
   JSON API *(documented, README.md, REST API)*.
 
@@ -88,8 +87,8 @@ Roles:
 | `json-api` | `IssueDatetimesController`: show, update, destroy and the per-project index | database | in | *(documented, README.md, REST API)* |
 | `issue-times` | the hooks on the issue form and issue page, `IssueExtension`, the optional list columns, the date filters and the "Date and time" field format | database | in | *(documented, README.md, Features)* |
 | `consistency-tasks` | the rake tasks `redmine_issue_datetime:check` and `:repair` | database, standard output | in | *(documented, README.md, Consistency tasks)* |
-| `redmine-core` | authentication, roles, issue visibility, workflow, journals, CSRF protection | n/a | out (see §1.3) | *(assumption, Q1)* |
-| `tests-and-ci` | `test/` and `.github/` | n/a | out (see §1.3) | *(assumption, Q1)* |
+| `redmine-core` | authentication, roles, issue visibility, workflow, journals, CSRF protection | n/a | out (see §1.3) | *(maintainer, 2026-12)* |
+| `tests-and-ci` | `test/` and `.github/` | n/a | out (see §1.3) | *(maintainer, 2026-12)* |
 
 ## 1.3 Out of scope (explicit non-goals)
 
@@ -104,11 +103,11 @@ Roles:
 - **Not a filter for the time of day.** Filtering start and due dates stays
   date-only *(documented, docs/design.md, section 6 UI)*.
 - **Development files are not modeled.** This covers `test/` and `.github/`
-  *(assumption, Q1)*.
+  *(maintainer, 2026-12)*.
 - **Threats not defended against**: a hostile administrator or host, who
   already controls the database and the code, and attacks on the network
   between client and server, which the operator's TLS setup handles
-  *(assumption, Q6)*.
+  *(maintainer, 2026-12)*.
 
 ## 1.4 Trust boundaries and data flow
 
@@ -136,8 +135,9 @@ Reachability precondition per component:
 - **Runtime**: Redmine 6.0 or later. CI covers Redmine 6.1 on Ruby 3.4, and
   Redmine 7.0 on Ruby 3.4 and 4.0, with PostgreSQL *(documented,
   docs/design.md, section 9 Testing)*.
-- **Other databases**: nothing is claimed for MySQL, SQLite or SQL Server,
-  because CI does not cover them *(assumption, Q2)*.
+- **Other databases**: only PostgreSQL is supported. Nothing is claimed for
+  MySQL, SQLite or SQL Server, because CI does not cover them *(maintainer,
+  2026-12)*.
 - **Clock**: times are stored in UTC and shown in one reference zone for
   everyone *(documented, README.md, How times are shown)*.
 - **Callbacks**: the mirror between times and dates works through ActiveRecord
@@ -149,10 +149,10 @@ Redmine, Rails and the plugins named in §1.9 can do more on its behalf.
 | Effect | Stance | Components | Conditions | Provenance |
 | --- | --- | --- | --- | --- |
 | Database writes | present | `json-api`, `issue-times`, `consistency-tasks` | rows in `issue_datetimes`, the start and due dates of the issue, and journal details; the repair task writes dates without a journal entry | *(documented, `lib/redmine_issue_datetime/drift_check.rb`, `repair!` comment)* |
-| Child processes | absent | `json-api`, `issue-times`, `consistency-tasks` | the shipped Ruby starts none | *(assumption, Q3)* |
-| Outbound network requests | absent | `json-api`, `issue-times`, `consistency-tasks` | the plugin only answers requests | *(assumption, Q3)* |
-| Files | absent | `json-api`, `issue-times`, `consistency-tasks` | the plugin itself reads and writes no files at run time | *(assumption, Q3)* |
-| Environment variables | absent | `json-api`, `issue-times`, `consistency-tasks` | the shipped Ruby reads none | *(assumption, Q3)* |
+| Child processes | absent | `json-api`, `issue-times`, `consistency-tasks` | the shipped Ruby starts none | *(maintainer, 2026-12)* |
+| Outbound network requests | absent | `json-api`, `issue-times`, `consistency-tasks` | the plugin only answers requests | *(maintainer, 2026-12)* |
+| Files | absent | `json-api`, `issue-times`, `consistency-tasks` | the plugin itself reads and writes no files at run time | *(maintainer, 2026-12)* |
+| Environment variables | absent | `json-api`, `issue-times`, `consistency-tasks` | the shipped Ruby reads none | *(maintainer, 2026-12)* |
 | Changes to shared classes | present | `issue-times` | one module is included into `Issue` and a second one prepended to it, one each is prepended to `IssueQuery` and `Query`, and one custom field format is registered | *(documented, `lib/redmine_issue_datetime.rb`, `setup`, `issue_extension.rb` and `datetime_format.rb`)* |
 
 ## 1.6 Build-time and configuration variants
@@ -170,7 +170,7 @@ a setting is supported decides the routing, not whether it is the default.
 
 The table covers all four JSON routes, the issue attributes the plugin adds,
 the custom field value and its filter, the settings and the two rake tasks.
-Nothing else of the plugin reads outside data *(assumption, Q3)*.
+Nothing else of the plugin reads outside data *(maintainer, 2026-12)*.
 
 | Entry point | Input operand | Attacker-controllable? | Control kind | Caller must enforce | Provenance |
 | --- | --- | --- | --- | --- | --- |
@@ -179,7 +179,7 @@ Nothing else of the plugin reads outside data *(assumption, Q3)*.
 | `PUT /issues/:issue_id/datetime` | `starts_at` and `ends_at`: a timestamp with an offset, or null | yes | data | none: explicit-offset-required | *(documented, README.md, REST API)* |
 | `DELETE /issues/:issue_id/datetime` | `issue_id` | yes | resource-name | none: api-write-needs-attribute-edit | *(documented, README.md, REST API)* |
 | `GET /projects/:project_id/issue_datetimes` | `project_id` and `updated_since` | yes | data, resource-name | none: read-needs-issue-visibility | *(documented, README.md, REST API)* |
-| `GET /projects/:project_id/issue_datetimes` | number of rows in the answer and how often it is asked for | yes | size, rate | limit request rates in front of Redmine | *(assumption, Q8)* |
+| `GET /projects/:project_id/issue_datetimes` | number of rows in the answer and how often it is asked for | yes | size, rate | limit request rates in front of Redmine | *(maintainer, 2026-12)* |
 | issue form and Redmine's issue API | identity of the request, resolved by Redmine | yes | x-identity | none: time-follows-its-date | *(documented, docs/design.md, section 7 API)* |
 | issue form and Redmine's issue API | `start_time`, `due_time`, `all_day` | yes | data | none: date-and-time-agree | *(documented, docs/design.md, section 4 Behavior)* |
 | custom field of the format "Date and time" | the value, `YYYY-MM-DDTHH:MM` without an offset | yes | data | none: custom-value-format-checked | *(documented, README.md, Custom field format)* |
@@ -197,8 +197,8 @@ Contract-dimension matrix, one row per dimension and in-scope component:
 | json-api | callback execution | N/A | no caller-supplied code | §1.7 | *(documented, docs/design.md, section 7 API)* |
 | json-api | serialization/reconstruction | N/A | no serialized state beyond ISO 8601 timestamps | §1.7 | *(documented, docs/design.md, section 7 API)* |
 | json-api | reference lifecycle | N/A | no handles; every request loads the issue again | §1.7 | *(documented, docs/design.md, section 7 API)* |
-| json-api | concurrency/reentrancy | disclaimed | a write takes no version number, so a later write wins; of two overlapping writes one can fail | §1.12 `write-conflict-detection` | *(assumption, Q9)* |
-| json-api | resource complexity | disclaimed | the project list has no paging and no limit | §1.12 `bulk-response-limit` | *(assumption, Q8)* |
+| json-api | concurrency/reentrancy | disclaimed | a write takes no version number, so a later write wins; of two overlapping writes one can fail | §1.12 `write-conflict-detection` | *(maintainer, 2026-12)* |
+| json-api | resource complexity | disclaimed | the project list has no paging and no limit | §1.12 `bulk-response-limit` | *(maintainer, 2026-12)* |
 | json-api | x-authorization | claimed | a write through these routes needs the right to edit issue attributes, and each time follows the rules of its date | §1.11 `api-write-needs-attribute-edit` | *(documented, README.md, REST API)* |
 | issue-times | numeric domain | claimed | start and due times are rounded to the step and stay on the same day | §1.11 `date-and-time-agree` | *(documented, `lib/redmine_issue_datetime.rb`, `snap_to_step` comment)* |
 | issue-times | failure atomicity | claimed | the row is written in the same save as the issue | §1.11 `date-and-time-agree` | *(documented, docs/design.md, section 4 Behavior)* |
@@ -210,12 +210,12 @@ Contract-dimension matrix, one row per dimension and in-scope component:
 | issue-times | resource complexity | N/A | one row per issue; the list columns are loaded in one extra query | §1.7 | *(documented, `lib/redmine_issue_datetime/issue_query_extension.rb`, module comment)* |
 | issue-times | x-authorization | claimed | a time can be changed only where the user may change its date | §1.11 `time-follows-its-date` | *(documented, docs/design.md, section 7 API)* |
 | consistency-tasks | numeric domain | N/A | no numeric input | §1.7 | *(documented, README.md, Consistency tasks)* |
-| consistency-tasks | failure atomicity | disclaimed | repair writes issue by issue; an interrupted run is simply run again | §1.12 `repair-as-one-transaction` | *(assumption, Q9)* |
+| consistency-tasks | failure atomicity | disclaimed | repair writes issue by issue; an interrupted run is simply run again | §1.12 `repair-as-one-transaction` | *(maintainer, 2026-12)* |
 | consistency-tasks | recursive/cyclic topology | N/A | flat rows | §1.7 | *(documented, docs/design.md, section 8 Compatibility and risks)* |
 | consistency-tasks | callback execution | N/A | no caller-supplied code | §1.7 | *(documented, README.md, Consistency tasks)* |
 | consistency-tasks | serialization/reconstruction | N/A | no serialized input | §1.7 | *(documented, README.md, Consistency tasks)* |
 | consistency-tasks | reference lifecycle | N/A | a row without an issue is skipped | §1.7 | *(documented, `lib/redmine_issue_datetime/drift_check.rb`, `findings` comment)* |
-| consistency-tasks | concurrency/reentrancy | disclaimed | repair takes no lock against users who edit at the same time | §1.12 `write-conflict-detection` | *(assumption, Q9)* |
+| consistency-tasks | concurrency/reentrancy | disclaimed | repair takes no lock against users who edit at the same time | §1.12 `write-conflict-detection` | *(maintainer, 2026-12)* |
 | consistency-tasks | resource complexity | N/A | the scan reads 500 rows at a time | §1.7 | *(documented, `lib/redmine_issue_datetime/drift_check.rb`, `findings` comment)* |
 
 ## 1.8 Assumptions and guarantees about outputs
@@ -233,12 +233,12 @@ The plugin returns timestamps, dates and ids. It returns no free text
 ## 1.9 Assumptions about dependencies
 
 The plugin needs no other plugin *(documented, README.md, Requirements)*. It
-has no gems of its own and no vendored code *(assumption, Q3)*.
+has no gems of its own and no vendored code *(maintainer, 2026-12)*.
 
 | Dependency | Relied on for | Violation triaged | Provenance |
 | --- | --- | --- | --- |
-| Redmine core | authentication, issue visibility, the right to edit an issue, workflow, journals and CSRF protection | upstream (`OUT-OF-MODEL: dependency-contract`) | *(assumption, Q1)* |
-| Rails and the database | bound query parameters, escaping in views, transactions and the foreign key to the issue | upstream (`OUT-OF-MODEL: dependency-contract`) | *(assumption, Q3)* |
+| Redmine core | authentication, issue visibility, the right to edit an issue, workflow, journals and CSRF protection | upstream (`OUT-OF-MODEL: dependency-contract`) | *(maintainer, 2026-12)* |
+| Rails and the database | bound query parameters, escaping in views, transactions and the foreign key to the issue | upstream (`OUT-OF-MODEL: dependency-contract`) | *(maintainer, 2026-12)* |
 
 A dependency that fails its own contract while the plugin uses it correctly is
 forwarded upstream. The plugin using a dependency wrongly is in-model.
@@ -251,8 +251,8 @@ The list assumes one Redmine instance run by one operator.
 | --- | --- | --- | --- | --- | --- |
 | Anonymous or signed-in user without access to a project | **yes** | send any request to any route | cannot see the project's issues in Redmine | read times of issues they may not see | *(documented, README.md, REST API)* |
 | User who can see an issue but not edit it | **yes** | read its times; add notes where the role allows it | cannot edit issue attributes in Redmine | change dates or times through any route | *(documented, README.md, REST API)* |
-| User who can edit issues | **yes** | set any time on issues they may edit; send malformed values | cannot change dates that the workflow makes read-only; cannot change settings or roles | change times whose dates are read-only; store inconsistent data; slow the server down | *(assumption, Q6)* |
-| Administrator, operator or anyone with a shell on the server | no | control settings, code and database | none (has already won) | n/a | *(assumption, Q6)* |
+| User who can edit issues | **yes** | set any time on issues they may edit; send malformed values | cannot change dates that the workflow makes read-only; cannot change settings or roles | change times whose dates are read-only; store inconsistent data; slow the server down | *(maintainer, 2026-12)* |
+| Administrator, operator or anyone with a shell on the server | no | control settings, code and database | none (has already won) | n/a | *(maintainer, 2026-12)* |
 
 ## 1.11 Security properties the project provides
 
@@ -327,7 +327,7 @@ De-identified from the backtest.
 | A user reads the times of a private issue through the project list | `GET /projects/:project_id/issue_datetimes` | an account without access to the issue | info-leak | `VALID` | `read-needs-issue-visibility` |
 | A user who may only add notes changes a due time through the issue form | `due_time` | a role without the right to edit issues | x-auth-bypass | `VALID` | `time-follows-its-date` |
 | Times are not converted to the viewer's time zone | issue page | nothing | wrong-output | `KNOWN-NON-FINDING` **(closed)** | `one-clock-for-everyone` |
-| The project list returns every row at once | `GET /projects/:project_id/issue_datetimes` | a large project | slow answer | `BY-DESIGN: property-disclaimed` **(escalated)** | `bulk-response-limit`, still an **assumption** |
+| The project list returns every row at once | `GET /projects/:project_id/issue_datetimes` | a large project | slow answer | `BY-DESIGN: property-disclaimed` **(closed)** | `bulk-response-limit` |
 
 ## 1.12 Security properties the project does *not* provide
 
@@ -340,24 +340,24 @@ security-critical report on its own.
 | `viewer-time-zones` | Conversion of times to each viewer's own time zone. | `json-api`, `issue-times`; stated | correctness-only | no | *(documented, README.md, How times are shown)* |
 | `mirror-without-callbacks` | Agreement of dates and times after raw SQL, `update_column` or a restored database. | `issue-times`, `consistency-tasks`; stated; the check task reports it | correctness-only | no | *(documented, README.md, Consistency tasks)* |
 | `parent-time-rollup` | Times on a parent issue that are derived from its children. The rollup stays date-only. | `issue-times`; stated | correctness-only | no | *(documented, docs/design.md, section 4 Behavior)* |
-| `bulk-response-limit` | A limit, paging or a rate limit for the project list. | `json-api`; absence-based | security-critical | no | *(assumption, Q8)* |
-| `write-conflict-detection` | Detection of two people changing the same time at once through the plugin's JSON API, or while the repair task runs. | `json-api`, `consistency-tasks`; absence-based | correctness-only | no | *(assumption, Q9)* |
-| `repair-as-one-transaction` | A repair that is applied completely or not at all. | `consistency-tasks`; absence-based | correctness-only | no | *(assumption, Q9)* |
-| `existence-hiding` | Hiding that an issue id exists. An issue the user may not see answers 403 and a missing one 404. | `json-api`; absence-based | security-critical | no | *(assumption, Q7)* |
+| `bulk-response-limit` | A limit, paging or a rate limit for the project list. | `json-api`; stated limit | security-critical | no | *(maintainer, 2026-12)* |
+| `write-conflict-detection` | Detection of two people changing the same time at once through the plugin's JSON API, or while the repair task runs. | `json-api`, `consistency-tasks`; stated limit | correctness-only | no | *(maintainer, 2026-12)* |
+| `repair-as-one-transaction` | A repair that is applied completely or not at all. | `consistency-tasks`; stated limit | correctness-only | no | *(maintainer, 2026-12)* |
+| `existence-hiding` | Hiding that an issue id exists. An issue the user may not see answers 403 and a missing one 404. | `json-api`; stated limit | security-critical | no | *(maintainer, 2026-12)* |
 | `list-of-cleared-times` | A list of times that were cleared since a given moment. | `json-api`; stated | correctness-only | **yes**: `updated_since` looks like a full change feed and reports only rows that still exist | *(documented, README.md, REST API)* |
-| `transport-security` | Protection of requests on the network. TLS is the operator's. | `json-api`; absence-based | security-critical | no | *(assumption, Q6)* |
+| `transport-security` | Protection of requests on the network. TLS is the operator's. | `json-api`; stated limit | security-critical | no | *(maintainer, 2026-12)* |
 
 Well-known attack classes left to others: cross-site request forgery is handled
 by Redmine, bulk scraping by an authorized user is limited in front of Redmine,
-and stolen API keys are the operator's and the user's concern *(assumption,
-Q6)*.
+and stolen API keys are the operator's and the user's concern *(maintainer,
+2026-12)*.
 
 ## 1.13 Downstream responsibilities
 
 - Serve Redmine over `https`, because API keys travel with every request.
-  (`serve-over-https`) *(assumption, Q6)*
+  (`serve-over-https`) *(maintainer, 2026-12)*
 - Limit request rates in front of Redmine if untrusted users can reach the API.
-  (`limit-request-rates-in-front`) *(assumption, Q8)*
+  (`limit-request-rates-in-front`) *(maintainer, 2026-12)*
 - Run the check task after raw SQL, a restore or a change of the reference
   zone. (`check-after-bypassing-writes`) *(documented, README.md, Consistency
   tasks)*
@@ -392,7 +392,7 @@ Revise this model when any of these happens:
 - a change to who may read or write times;
 - a Redmine major version that changes issue visibility, editing rules or
   custom field formats;
-- an answer to a question in §1.18, or a report that fits no disposition.
+- a report that fits no disposition.
 
 ## 1.17 Triage dispositions
 
@@ -424,55 +424,10 @@ keeps its disposition; it is not a `MODEL-GAP`.
 
 ## 1.18 Open questions for the maintainers
 
-The questions come in waves and can be answered in one batch, for example "Q1
-yes, Q2 no, because ...". Each has a proposed answer.
-
-### Wave 1: scope, configuration and reporting
-
-- **Q1**: Are the scope and the roles right?
-  - Proposed answer: yes. One Redmine instance, administrators trusted, every
-    other user trusted only for what Redmine grants, `test/` and `.github/` out
-    of scope
-  - Lands in: §1.2 and §1.3.
-- **Q2**: Which databases are supported?
-  - Proposed answer: PostgreSQL, as in CI. Others may work, and nothing is
-    claimed for them
-  - Lands in: §1.5.
-- **Q3**: Is it right that the plugin starts no processes, opens no
-  connections, and reads no files or environment variables?
-  - Proposed answer: yes, and a change to that is a trigger for §1.16
-  - Lands in: §1.5.
-- **Q4**: Which channel should receive security reports?
-  - Proposed answer: the GTT Project policy that already applies to all
-    repositories: GitHub private vulnerability reporting first, and the e-mail
-    address in that policy as the fallback. Please confirm that someone reads
-    that mailbox
-  - Lands in: `SECURITY.md` and §1.1.
-- **Q5**: Are the access rules in §1.11 complete and worded correctly?
-  - Proposed answer: yes. They now cover the issue form and Redmine's issue API
-    as well as the plugin's own routes. Please check the wording
-  - Lands in: §1.11.
-
-### Wave 2: actors, limits and upkeep
-
-- **Q6**: Are administrators, server operators and the network out of scope as
-  attackers?
-  - Proposed answer: yes. TLS and administrator accounts are the operator's job
-  - Lands in: §1.3, §1.10, §1.12 and §1.13.
-- **Q7**: May the API tell a hidden issue (403) from a missing one (404)?
-  - Proposed answer: yes, because Redmine's own issue pages do the same
-  - Lands in: §1.12.
-- **Q8**: Is it acceptable that the project list has no limit?
-  - Proposed answer: yes for now, as a stated limit. Paging would move it to
-    §1.11
-  - Lands in: §1.7 and §1.12.
-- **Q9**: Is "a later write wins" acceptable for the plugin's API and the
-  repair task?
-  - Proposed answer: yes, as a stated limit
-  - Lands in: §1.12.
-- **Q10**: How is this model kept up to date?
-  - Proposed answer: `strict` policy, bound again to each release
-  - Lands in: §1.1 and §1.16.
+None. A maintainer answered all 10 questions of the draft in 2026-12 by
+accepting the proposed answers. The questions and answers are in
+`docs/threat-model-notes.md`, and the claims they covered carry **maintainer**
+provenance.
 
 ## 1.19 Machine-readable companions
 

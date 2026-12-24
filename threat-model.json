@@ -6,8 +6,8 @@
   "scope_subpath": null,
   "description": "The plugin runs inside one Redmine process, on Redmine 6.0 or later, and needs\nno other plugin *(documented, README.md, Requirements)*. People use it through\nthe issue form, the issue list and custom fields. Schedulers and sync clients\nuse its JSON API *(documented, README.md, Features)*. An issue without times\nbehaves exactly like stock Redmine *(documented, README.md, opening\nparagraphs)*.",
   "confidence": {
-    "documented": 84,
-    "inferred": 29
+    "documented": 113,
+    "inferred": 0
   },
   "components": [
     {
@@ -54,14 +54,14 @@
     {
       "item": "redmine-core",
       "reason": "out of scope per §1.3: sign-in, permissions and issue handling of Redmine itself",
-      "provenance": "inferred",
-      "source": "open question Q1"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "item": "tests-and-ci",
       "reason": "out of scope per §1.3: development files that a production Redmine does not load",
-      "provenance": "inferred",
-      "source": "open question Q1"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     }
   ],
   "trust_boundaries": [
@@ -136,8 +136,8 @@
       "attacker_controllable": "yes",
       "component": "json-api",
       "caller_must_enforce": "limit request rates in front of Redmine",
-      "provenance": "inferred",
-      "source": "open question Q8"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "entry_point": "issue-form-and-redmine-s-issue-api",
@@ -201,9 +201,9 @@
       "**Callbacks**: the mirror between times and dates works through ActiveRecord callbacks."
     ],
     "does_not": [
-      "**Other databases**: nothing is claimed for MySQL, SQLite or SQL Server, because CI does not cover them."
+      "**Other databases**: only PostgreSQL is supported. Nothing is claimed for MySQL, SQLite or SQL Server, because CI does not cover them."
     ],
-    "provenance": "inferred"
+    "provenance": "documented"
   },
   "build_variants": [
     {
@@ -240,7 +240,7 @@
     "out_of_scope": [
       "administrator-operator-or-anyone-with-a-shell-on"
     ],
-    "provenance": "inferred"
+    "provenance": "documented"
   },
   "properties_provided": [
     {
@@ -340,31 +340,31 @@
     },
     {
       "property": "bulk-response-limit",
-      "reason": "A limit, paging or a rate limit for the project list. absence-based",
+      "reason": "A limit, paging or a rate limit for the project list. stated limit",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q8"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "write-conflict-detection",
-      "reason": "Detection of two people changing the same time at once through the plugin's JSON API, or while the repair task runs. absence-based",
+      "reason": "Detection of two people changing the same time at once through the plugin's JSON API, or while the repair task runs. stated limit",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q9"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "repair-as-one-transaction",
-      "reason": "A repair that is applied completely or not at all. absence-based",
+      "reason": "A repair that is applied completely or not at all. stated limit",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q9"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "existence-hiding",
-      "reason": "Hiding that an issue id exists. An issue the user may not see answers 403 and a missing one 404. absence-based",
+      "reason": "Hiding that an issue id exists. An issue the user may not see answers 403 and a missing one 404. stated limit",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q7"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "list-of-cleared-times",
@@ -375,10 +375,10 @@
     },
     {
       "property": "transport-security",
-      "reason": "Protection of requests on the network. TLS is the operator's. absence-based",
+      "reason": "Protection of requests on the network. TLS is the operator's. stated limit",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q6"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     }
   ],
   "attack_classes": [
@@ -431,56 +431,5 @@
     "known_non_finding",
     "model_gap"
   ],
-  "open_questions": [
-    {
-      "claim": "Q1: Are the scope and the roles right?",
-      "field": "description",
-      "proposed": "yes. One Redmine instance, administrators trusted, every other user trusted only for what Redmine grants, `test/` and `.github/` out of scope"
-    },
-    {
-      "claim": "Q2: Which databases are supported?",
-      "field": "environment",
-      "proposed": "PostgreSQL, as in CI. Others may work, and nothing is claimed for them"
-    },
-    {
-      "claim": "Q3: Is it right that the plugin starts no processes, opens no connections, and reads no files or environment variables?",
-      "field": "environment",
-      "proposed": "yes, and a change to that is a trigger for §1.16"
-    },
-    {
-      "claim": "Q4: Which channel should receive security reports?",
-      "field": "§1.1",
-      "proposed": "the GTT Project policy that already applies to all repositories: GitHub private vulnerability reporting first, and the e-mail address in that policy as the fallback. Please confirm that someone reads that mailbox"
-    },
-    {
-      "claim": "Q5: Are the access rules in §1.11 complete and worded correctly?",
-      "field": "properties_provided",
-      "proposed": "yes. They now cover the issue form and Redmine's issue API as well as the plugin's own routes. Please check the wording"
-    },
-    {
-      "claim": "Q6: Are administrators, server operators and the network out of scope as attackers?",
-      "field": "out_of_scope",
-      "proposed": "yes. TLS and administrator accounts are the operator's job"
-    },
-    {
-      "claim": "Q7: May the API tell a hidden issue (403) from a missing one (404)?",
-      "field": "properties_not_provided",
-      "proposed": "yes, because Redmine's own issue pages do the same"
-    },
-    {
-      "claim": "Q8: Is it acceptable that the project list has no limit?",
-      "field": "entry_points",
-      "proposed": "yes for now, as a stated limit. Paging would move it to §1.11"
-    },
-    {
-      "claim": "Q9: Is \"a later write wins\" acceptable for the plugin's API and the repair task?",
-      "field": "properties_not_provided",
-      "proposed": "yes, as a stated limit"
-    },
-    {
-      "claim": "Q10: How is this model kept up to date?",
-      "field": "§1.1",
-      "proposed": "`strict` policy, bound again to each release"
-    }
-  ]
+  "open_questions": []
 }

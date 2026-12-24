@@ -1,14 +1,14 @@
 # threat-model.yaml: derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: redmine_issue_datetime
-prose_version: threat-model.md@sha256:57704103108051d154cb47d28c292d1b60983068c69211aa684d0a4ee3728b59
-model_status: draft
+prose_version: threat-model.md@sha256:b137224bb75a2f18466da481e18298615bde4b8dfd7b90104b71817388e4ad30
+model_status: accepted
 triage_policy: strict
 confidence:
   documented: 84
-  maintainer: 0
+  maintainer: 29
   inferred: 0
-  assumption: 29
+  assumption: 0
 generation:
   model: Claude Opus 5.6 (claude-opus-5-6)
   effort: session-default
@@ -44,14 +44,14 @@ components:
   scope: out
   reason: 'out of scope per §1.3: sign-in, permissions and issue handling of Redmine itself'
   provenance:
-    kind: assumption
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - name: tests-and-ci
   scope: out
   reason: 'out of scope per §1.3: development files that a production Redmine does not load'
   provenance:
-    kind: assumption
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 host_side_effects:
 - effect: x-database-writes
   stance: present
@@ -71,8 +71,8 @@ host_side_effects:
   - consistency-tasks
   conditions: the shipped Ruby starts none
   provenance:
-    kind: assumption
-    question_id: Q3
+    kind: maintainer
+    date: 2026-12
 - effect: network-sockets
   stance: absent
   components:
@@ -81,8 +81,8 @@ host_side_effects:
   - consistency-tasks
   conditions: the plugin only answers requests
   provenance:
-    kind: assumption
-    question_id: Q3
+    kind: maintainer
+    date: 2026-12
 - effect: filesystem
   stance: absent
   components:
@@ -91,8 +91,8 @@ host_side_effects:
   - consistency-tasks
   conditions: the plugin itself reads and writes no files at run time
   provenance:
-    kind: assumption
-    question_id: Q3
+    kind: maintainer
+    date: 2026-12
 - effect: environment-reads
   stance: absent
   components:
@@ -101,8 +101,8 @@ host_side_effects:
   - consistency-tasks
   conditions: the shipped Ruby reads none
   provenance:
-    kind: assumption
-    question_id: Q3
+    kind: maintainer
+    date: 2026-12
 - effect: global-state
   stance: present
   components:
@@ -176,8 +176,8 @@ entry_points:
     obligation_id: limit-request-rates
     caller_must_enforce: limit request rates in front of Redmine
     provenance:
-      kind: assumption
-      question_id: Q8
+      kind: maintainer
+      date: 2026-12
 - id: issue-form-and-redmine-s-issue-api
   component: issue-times
   parameters:
@@ -294,16 +294,16 @@ contract_dimensions:
   conditions: a write takes no version number, so a later write wins; of two overlapping writes one can fail
   property_id: write-conflict-detection
   provenance:
-    kind: assumption
-    question_id: Q9
+    kind: maintainer
+    date: 2026-12
 - component: json-api
   dimension: resource-complexity
   status: disclaimed
   conditions: the project list has no paging and no limit
   property_id: bulk-response-limit
   provenance:
-    kind: assumption
-    question_id: Q8
+    kind: maintainer
+    date: 2026-12
 - component: json-api
   dimension: x-authorization
   status: claimed
@@ -394,8 +394,8 @@ contract_dimensions:
   conditions: repair writes issue by issue; an interrupted run is simply run again
   property_id: repair-as-one-transaction
   provenance:
-    kind: assumption
-    question_id: Q9
+    kind: maintainer
+    date: 2026-12
 - component: consistency-tasks
   dimension: recursive-cyclic-topology
   status: not-applicable
@@ -430,8 +430,8 @@ contract_dimensions:
   conditions: repair takes no lock against users who edit at the same time
   property_id: write-conflict-detection
   provenance:
-    kind: assumption
-    question_id: Q9
+    kind: maintainer
+    date: 2026-12
 - component: consistency-tasks
   dimension: resource-complexity
   status: not-applicable
@@ -516,8 +516,8 @@ adversaries:
   - store-inconsistent-data
   - slow-the-server-down
   provenance:
-    kind: assumption
-    question_id: Q6
+    kind: maintainer
+    date: 2026-12
 - name: administrator-operator-or-anyone-with-a-shell-on
   scope: out
   capabilities:
@@ -525,8 +525,8 @@ adversaries:
   excluded_capabilities: []
   goals: []
   provenance:
-    kind: assumption
-    question_id: Q6
+    kind: maintainer
+    date: 2026-12
 dependency_policy:
   zero_runtime_dependencies: false
   provenance:
@@ -546,8 +546,8 @@ dependencies:
   covered_here: false
   violation_disposition: 'OUT-OF-MODEL: dependency-contract'
   provenance:
-    kind: assumption
-    question_id: Q1
+    kind: maintainer
+    date: 2026-12
 - name: rails-and-the-database
   relied_on_for: bound query parameters, escaping in views, transactions and the foreign key to the issue
   relied_on_properties:
@@ -560,8 +560,8 @@ dependencies:
   covered_here: false
   violation_disposition: 'OUT-OF-MODEL: dependency-contract'
   provenance:
-    kind: assumption
-    question_id: Q3
+    kind: maintainer
+    date: 2026-12
 build_policy:
   security_relevant_flags_present: false
   provenance:
@@ -728,40 +728,40 @@ properties_disclaimed:
 - id: bulk-response-limit
   components:
   - json-api
-  conditions: A limit, paging or a rate limit for the project list. absence-based
+  conditions: A limit, paging or a rate limit for the project list. stated limit
   tier: security-critical
   false_friend: false
   provenance:
-    kind: assumption
-    question_id: Q8
+    kind: maintainer
+    date: 2026-12
 - id: write-conflict-detection
   components:
   - json-api
   - consistency-tasks
-  conditions: Detection of two people changing the same time at once through the plugin's JSON API, or while the repair task runs. absence-based
+  conditions: Detection of two people changing the same time at once through the plugin's JSON API, or while the repair task runs. stated limit
   tier: correctness-only
   false_friend: false
   provenance:
-    kind: assumption
-    question_id: Q9
+    kind: maintainer
+    date: 2026-12
 - id: repair-as-one-transaction
   components:
   - consistency-tasks
-  conditions: A repair that is applied completely or not at all. absence-based
+  conditions: A repair that is applied completely or not at all. stated limit
   tier: correctness-only
   false_friend: false
   provenance:
-    kind: assumption
-    question_id: Q9
+    kind: maintainer
+    date: 2026-12
 - id: existence-hiding
   components:
   - json-api
-  conditions: Hiding that an issue id exists. An issue the user may not see answers 403 and a missing one 404. absence-based
+  conditions: Hiding that an issue id exists. An issue the user may not see answers 403 and a missing one 404. stated limit
   tier: security-critical
   false_friend: false
   provenance:
-    kind: assumption
-    question_id: Q7
+    kind: maintainer
+    date: 2026-12
 - id: list-of-cleared-times
   components:
   - json-api
@@ -774,12 +774,12 @@ properties_disclaimed:
 - id: transport-security
   components:
   - json-api
-  conditions: Protection of requests on the network. TLS is the operator's. absence-based
+  conditions: Protection of requests on the network. TLS is the operator's. stated limit
   tier: security-critical
   false_friend: false
   provenance:
-    kind: assumption
-    question_id: Q6
+    kind: maintainer
+    date: 2026-12
 downstream_responsibilities:
 - id: serve-over-https
   component: json-api
@@ -787,8 +787,8 @@ downstream_responsibilities:
   enforces:
   - transport-security
   provenance:
-    kind: assumption
-    question_id: Q6
+    kind: maintainer
+    date: 2026-12
 - id: limit-request-rates-in-front
   component: json-api
   statement: Limit request rates in front of Redmine if untrusted users can reach the API.
@@ -796,8 +796,8 @@ downstream_responsibilities:
   - limit-request-rates
   - bulk-response-limit
   provenance:
-    kind: assumption
-    question_id: Q8
+    kind: maintainer
+    date: 2026-12
 - id: check-after-bypassing-writes
   component: consistency-tasks
   statement: Run the check task after raw SQL, a restore or a change of the reference zone.

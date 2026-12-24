@@ -1,22 +1,50 @@
-# Notes on the threat model draft
+# Notes on the threat model
 
 The files `threat-model.md`, `threat-model.yaml` and `threat-model.json` in the
-repository root were drafted on 2026-12-24 with the Alpha-Omega
+repository root were written in December 2026 with the Alpha-Omega
 [threat-model plugin](https://github.com/alpha-omega-security/threat-model),
 version 1.2.1 at commit `192fd60cd0afe8851128ce4c68ed68c174c11948`, and the
-Geolonia question bank (the parts on hosted services and on upkeep).
+Geolonia question bank (the parts on hosted services and on upkeep). A
+maintainer answered the questions below and accepted the model in 2026-12.
 
-## How to finish the draft
+## Questions and answers
 
-1. Answer the questions in section 1.18, in one batch if you like: "Q1 yes,
-   Q2 no, because ...".
-2. Each answer replaces the tag of the statements it covers with
-   `(maintainer, YYYY-MM)`. A "no" changes the statement as well.
-3. Bind the model to the commit that is on `main` at that moment, and check the
-   statements that open pull requests have changed.
-4. When no assumption and no open question is left, set the status to accepted
-   and remove the draft paragraph from `SECURITY.md`.
-5. Regenerate the YAML and the JSON, and run the plugin's validator:
+- **Q1**: Are the scope and the roles right?
+  Answer: yes. One Redmine instance, administrators trusted, every other user
+  trusted only for what Redmine grants, `test/` and `.github/` out of scope.
+- **Q2**: Which databases are supported?
+  Answer: PostgreSQL, as in CI. Others may work, and nothing is claimed for
+  them.
+- **Q3**: Is it right that the plugin starts no processes, opens no
+  connections, and reads no files or environment variables?
+  Answer: yes, and a change to that is a trigger for §1.16.
+- **Q4**: Which channel should receive security reports?
+  Answer: the GTT Project policy that already applies to all repositories:
+  GitHub private vulnerability reporting first, and the e-mail address in that
+  policy as the fallback.
+- **Q5**: Are the access rules in §1.11 complete and worded correctly?
+  Answer: yes. They now cover the issue form and Redmine's issue API as well as
+  the plugin's own routes.
+- **Q6**: Are administrators, server operators and the network out of scope as
+  attackers?
+  Answer: yes. TLS and administrator accounts are the operator's job.
+- **Q7**: May the API tell a hidden issue (403) from a missing one (404)?
+  Answer: yes, because Redmine's own issue pages do the same.
+- **Q8**: Is it acceptable that the project list has no limit?
+  Answer: yes for now, as a stated limit. Paging would move it to §1.11.
+- **Q9**: Is "a later write wins" acceptable for the plugin's API and the
+  repair task?
+  Answer: yes, as a stated limit.
+- **Q10**: How is this model kept up to date?
+  Answer: `strict` policy, bound again to each release.
+
+## Keeping it up to date
+
+Check the model at each release, and when one of the conditions in section 1.16
+applies:
+
+1. Compare its statements with the code, and set the new commit in section 1.1.
+2. Regenerate the YAML and the JSON, and run the plugin's validator:
 
 ```bash
 python3 tests/harness/validate_model.py threat-model.md threat-model.yaml --json-report threat-model.json --source-root .
