@@ -1,0 +1,16 @@
+# Weekly update proposals. Redmine provides the gems, so there is no Gemfile
+# here to watch.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Wait before proposing a new release, to reduce the risk from a freshly
+    # published (possibly hijacked) version.
+    cooldown:
+      default-days: 8
+    groups:
+      github-actions:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]

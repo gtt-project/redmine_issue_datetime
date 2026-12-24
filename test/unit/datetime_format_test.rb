@@ -112,10 +112,6 @@ class DatetimeFormatTest < ActiveSupport::TestCase
                  values.sort
   end
 
-  test 'the filter is declared as a datetime so the framework can filter on it' do
-    assert_equal({type: :datetime}, @field.format.query_filter_options(@field, nil))
-  end
-
   # Unlike the start/due times, an arbitrary datetime field is not forced onto
   # the interval grid: it may legitimately record an off-grid moment.
   test 'an off-grid minute is accepted' do

@@ -1,6 +1,8 @@
 class IssueDatetimesController < ApplicationController
   before_action :find_issue, only: [:show, :update, :destroy]
   before_action :require_edit_permission, only: [:update, :destroy]
+  before_action :require_enabled_tracker, only: [:update, :destroy]
+  before_action :require_editable_dates, only: [:update, :destroy]
   before_action :find_project, only: [:index]
   accept_api_auth :index, :show, :update, :destroy
 
@@ -74,6 +76,25 @@ class IssueDatetimesController < ApplicationController
     return render_403 unless @issue.attributes_editable?
   end
 
+  # The time would be dropped while the date is still changed, so say no
+  # instead of reporting success.
+  def require_enabled_tracker
+    return if RedmineIssueDatetime.enabled_for?(@issue.tracker_id)
+
+    render json: {errors: ['times are not enabled for the tracker of this issue']},
+           status: :unprocessable_entity
+  end
+
+  # The dates this request changes must be writable for the user: a workflow
+  # can make them read-only, and a parent's dates may come from its subtasks.
+  # A delete changes only the sides that have a time.
+  def require_editable_dates
+    dates = {starts_at: 'start_date', ends_at: 'due_date'}.select do |column, _|
+      action_name == 'update' ? params.key?(column) : @issue.issue_datetime&.public_send(column)
+    end
+    render_403 unless dates.values.all? { |date| @issue.issue_time_editable?(date) }
+  end
+
   def find_project
     @project = Project.find(params[:project_id])
   rescue ActiveRecord::RecordNotFound
@@ -100,7 +121,7 @@ class IssueDatetimesController < ApplicationController
 
     local = timestamp.in_time_zone(RedmineIssueDatetime.reference_zone)
     @issue.public_send(date_writer, local.to_date)
-    @issue.public_send(time_writer, local.strftime('%H:%M'))
+    @issue.public_send(time_writer, local)
     true
   end
 

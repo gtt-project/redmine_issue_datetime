@@ -73,9 +73,10 @@ module RedmineIssueDatetime
         bulk_clear_tag(view, tag_id, tag_name, custom_field, value)
     end
 
-    # Filtering and grouping come from the framework once the type is declared.
+    # The type has to be one core defines operators for; there is none for
+    # timestamps. DatetimeFilterExtension adapts the comparison.
     def query_filter_options(_custom_field, _query)
-      {type: :datetime}
+      {type: :date}
     end
 
     def group_statement(custom_field)

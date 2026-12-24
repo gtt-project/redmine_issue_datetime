@@ -79,18 +79,22 @@ make existing rows inconsistent; run the check task below afterwards.
 
 The plugin also registers a `datetime` custom field format next to the
 built-in `date` one. Values are stored as naive local timestamps in the
-reference zone (for example `2026-08-03T09:15`) and support filtering and
-grouping. Unlike the start/due times, custom field values are not
-snapped to the step: an arbitrary datetime field may legitimately record
-an off-grid moment. Currently offered for issue custom fields
+reference zone (for example `2026-08-03T09:15`) and support filtering by
+day (with Redmine's date operators) and grouping. As with other dates,
+relative operators such as "today" use the day of the user who runs the
+filter. Unlike the start/due times, custom field values are not snapped to
+the step: an arbitrary datetime field may legitimately record an off-grid
+moment. The format is meant for issue custom fields
 ([#15](https://github.com/gtt-project/redmine_issue_datetime/issues/15)
-tracks widening the scope).
+tracks the wider scope).
 
 ## REST API
 
 All endpoints are JSON and use Redmine's regular API authentication.
 Reading requires issue visibility; writing requires permission to edit
-issue attributes.
+issue attributes. A time follows the rules of its date: when the workflow
+makes the start or due date read-only, or a parent's dates are calculated
+from its subtasks, a write to that side answers 403.
 
 ```
 GET    /issues/:issue_id/datetime.json
@@ -111,7 +115,13 @@ curl -X PUT -H 'Content-Type: application/json' \
 
 A timestamp sets both the core date and the time; `null` clears the time
 and keeps the date; omitted keys are left untouched. `DELETE` clears all
-times (back to "all day") and keeps the dates.
+times (back to "all day") and keeps the dates. Writes are refused with
+422 when times are not enabled for the tracker of the issue.
+
+`updated_since` returns rows changed since that instant. An issue whose
+times were cleared has no row any more, so it is not reported; clients
+that need to notice this can compare against a full read, or watch
+`updated_on` of the issue, which changes with every time change.
 
 ## Consistency tasks
 

@@ -114,4 +114,30 @@ class IssueDatetimesApiTest < Redmine::ApiTest::Base
       assert_response :unauthorized
     end
   end
+
+  test 'PUT keeps the exact instant in the repeated hour of a clock change' do
+    enable_issue_datetime(@issue.tracker_id, zone: 'Eastern Time (US & Canada)')
+    @issue.update!(due_date: nil)
+
+    put "/issues/#{@issue.id}/datetime.json",
+        params: {starts_at: '2026-11-01T01:30:00-05:00'}.to_json,
+        headers: {'Content-Type' => 'application/json'}.merge(credentials('jsmith'))
+
+    assert_response :success
+    assert_equal Time.utc(2026, 11, 1, 6, 30), @issue.reload.issue_datetime.starts_at
+  end
+
+  # Without this the date would change, the time would be dropped, and the
+  # client would still get a 200.
+  test 'PUT is refused for a tracker without time fields' do
+    enable_issue_datetime(nil)
+    before = @issue.start_date
+
+    put "/issues/#{@issue.id}/datetime.json",
+        params: {starts_at: '2026-08-03T09:15:00Z'}.to_json,
+        headers: {'Content-Type' => 'application/json'}.merge(credentials('jsmith'))
+
+    assert_response :unprocessable_entity
+    assert_equal before, @issue.reload.start_date
+  end
 end
