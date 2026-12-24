@@ -1,14 +1,14 @@
 # threat-model.yaml: derived index; the prose threat model (threat-model.md) is canonical.
 schema: threat-model-sidecar/v2
 project: redmine_issue_datetime
-prose_version: threat-model.md@sha256:f79a1d6c4ec2ed895ebbacad2266582a7cf5ffe242136d54428a72b4179aeb13
+prose_version: threat-model.md@sha256:57704103108051d154cb47d28c292d1b60983068c69211aa684d0a4ee3728b59
 model_status: draft
 triage_policy: strict
 confidence:
-  documented: 75
+  documented: 84
   maintainer: 0
   inferred: 0
-  assumption: 32
+  assumption: 29
 generation:
   model: Claude Opus 5.6 (claude-opus-5-6)
   effort: session-default
@@ -30,7 +30,7 @@ components:
     source: README.md, REST API
 - name: issue-times
   scope: in
-  reachability_precondition: reachable from any request in which Redmine creates, changes, copies or shows an issue or a custom value
+  reachability_precondition: reachable from any request in which Redmine creates, changes, copies, filters or shows an issue or a custom value
   provenance:
     kind: documented
     source: README.md, Features
@@ -107,10 +107,10 @@ host_side_effects:
   stance: present
   components:
   - issue-times
-  conditions: a module is included into Issue, one is prepended to IssueQuery, and one custom field format is registered
+  conditions: one module is included into Issue and a second one prepended to it, one each is prepended to IssueQuery and Query, and one custom field format is registered
   provenance:
     kind: documented
-    source: lib/redmine_issue_datetime.rb, setup, and datetime_format.rb
+    source: lib/redmine_issue_datetime.rb, setup, issue_extension.rb and datetime_format.rb
 entry_points:
 - id: all-four-json-routes
   component: json-api
@@ -181,6 +181,14 @@ entry_points:
 - id: issue-form-and-redmine-s-issue-api
   component: issue-times
   parameters:
+  - name: identity-of-the-request-resolved-by-redmine
+    attacker_controllable: true
+    control_kinds:
+    - x-identity
+    caller_must_enforce: 'none: time-follows-its-date'
+    provenance:
+      kind: documented
+      source: docs/design.md, section 7 API
   - name: start-time-due-time-all-day
     attacker_controllable: true
     control_kinds:
@@ -200,6 +208,17 @@ entry_points:
     provenance:
       kind: documented
       source: README.md, Custom field format
+- id: issue-list-filter-on-a-date-and-time-custom
+  component: issue-times
+  parameters:
+  - name: the-filter-value
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: 'none: filter-values-are-parsed'
+    provenance:
+      kind: documented
+      source: lib/redmine_issue_datetime/datetime_filter_extension.rb, datetime_bound comment
 - id: plugin-settings
   component: issue-times
   parameters:
@@ -272,7 +291,7 @@ contract_dimensions:
 - component: json-api
   dimension: concurrency-reentrancy
   status: disclaimed
-  conditions: a write takes no version number, so the last write wins
+  conditions: a write takes no version number, so a later write wins; of two overlapping writes one can fail
   property_id: write-conflict-detection
   provenance:
     kind: assumption
@@ -288,7 +307,7 @@ contract_dimensions:
 - component: json-api
   dimension: x-authorization
   status: claimed
-  conditions: a write through these routes needs the right to edit issue attributes; the right to add notes is not enough
+  conditions: a write through these routes needs the right to edit issue attributes, and each time follows the rules of its date
   property_id: api-write-needs-attribute-edit
   provenance:
     kind: documented
@@ -341,12 +360,12 @@ contract_dimensions:
     source: 'lib/redmine_issue_datetime/issue_extension.rb, dependent: :destroy'
 - component: issue-times
   dimension: concurrency-reentrancy
-  status: disclaimed
-  conditions: the plugin adds no locking of its own
-  property_id: write-conflict-detection
+  status: claimed
+  conditions: a change to only a time also raises the version that Redmine checks on save
+  property_id: time-changes-are-noticed
   provenance:
-    kind: assumption
-    question_id: Q9
+    kind: documented
+    source: docs/design.md, section 4 Behavior
 - component: issue-times
   dimension: resource-complexity
   status: not-applicable
@@ -354,6 +373,14 @@ contract_dimensions:
   provenance:
     kind: documented
     source: lib/redmine_issue_datetime/issue_query_extension.rb, module comment
+- component: issue-times
+  dimension: x-authorization
+  status: claimed
+  conditions: a time can be changed only where the user may change its date
+  property_id: time-follows-its-date
+  provenance:
+    kind: documented
+    source: docs/design.md, section 7 API
 - component: consistency-tasks
   dimension: numeric-domain
   status: not-applicable
@@ -418,14 +445,14 @@ outputs:
   taint: same-as-input
   taint_provenance:
     kind: documented
-    source: docs/design.md, section 4 Behavior
+    source: README.md, REST API
   invariants: []
   downstream_must_not_assume:
   - id: json-answers-assumptions
     statement: 'that the project list reports cleared times: a row disappears when both times are cleared'
     provenance:
       kind: documented
-      source: docs/design.md, section 4 Behavior
+      source: README.md, REST API
 - component: issue-times
   channel: times-on-the-issue-page-in-the
   taint: same-as-input
@@ -472,7 +499,7 @@ adversaries:
   excluded_capabilities:
   - cannot-edit-issue-attributes-in-redmine
   goals:
-  - change-dates-or-times
+  - change-dates-or-times-through-any-route
   provenance:
     kind: documented
     source: README.md, REST API
@@ -482,8 +509,10 @@ adversaries:
   - set-any-time-on-issues-they-may-edit
   - send-malformed-values
   excluded_capabilities:
+  - cannot-change-dates-that-the-workflow-makes-read-only
   - cannot-change-settings-or-roles
   goals:
+  - change-times-whose-dates-are-read-only
   - store-inconsistent-data
   - slow-the-server-down
   provenance:
@@ -569,7 +598,7 @@ properties_claimed:
   components:
   - json-api
   tier: security-critical
-  conditions: 'The JSON API returns times only for issues the user may see in Redmine, one by one and in the project list (app/controllers/issue_datetimes_controller.rb:65, app/controllers/issue_datetimes_controller.rb:48). Voided by: nothing in the plugin''s settings.'
+  conditions: 'The JSON API returns times only for issues the user may see in Redmine, one by one and in the project list (app/controllers/issue_datetimes_controller.rb:67, app/controllers/issue_datetimes_controller.rb:50). Voided by: nothing in the plugin''s settings.'
   violation_symptoms:
   - info-leak
   provenance:
@@ -580,18 +609,53 @@ properties_claimed:
   components:
   - json-api
   tier: security-critical
-  conditions: 'A write through the JSON API needs Redmine''s permission to edit issue attributes. A user who may only add notes is refused (app/controllers/issue_datetimes_controller.rb:71). Voided by: nothing in the plugin''s settings.'
+  conditions: 'A write through the JSON API needs Redmine''s permission to edit issue attributes. A user who may only add notes is refused (app/controllers/issue_datetimes_controller.rb:76). Voided by: nothing in the plugin''s settings.'
   violation_symptoms:
   - x-auth-bypass
   provenance:
     kind: documented
     source: README.md, REST API
+- id: time-follows-its-date
+  kind: integrity
+  components:
+  - json-api
+  - issue-times
+  tier: security-critical
+  conditions: 'In the endpoint, the issue form and Redmine''s own issue API, a user can change a time only where they may change its date. Users who may only add notes, dates that the workflow makes read-only, disabled date fields and parent dates derived from subtasks are covered. When a date itself changes, its time moves along, and a due time that no longer fits can be dropped (lib/redmine_issue_datetime/issue_extension.rb:49). Voided by: nothing in the plugin''s settings.'
+  violation_symptoms:
+  - x-auth-bypass
+  provenance:
+    kind: documented
+    source: docs/design.md, section 7 API
+- id: filter-values-are-parsed
+  kind: integrity
+  components:
+  - issue-times
+  tier: security-critical
+  conditions: 'A filter value on a "Date and time" custom field never reaches the database query as unquoted text. Date operators use a parsed date or time, relative ones a number, and any other operator goes through Redmine''s own quoting. Voided by: nothing in the plugin''s settings.'
+  violation_symptoms:
+  - x-sql-injection
+  provenance:
+    kind: documented
+    source: lib/redmine_issue_datetime/datetime_filter_extension.rb, datetime_bound comment
+- id: time-changes-are-noticed
+  kind: correctness
+  components:
+  - json-api
+  - issue-times
+  tier: correctness-only
+  conditions: 'A change to only a time also updates updated_on and lock_version of the issue, so sync clients and Redmine''s own check for concurrent edits notice it. Voided by: the repair task, which changes rows without touching the issue''s version.'
+  violation_symptoms:
+  - wrong-output
+  provenance:
+    kind: documented
+    source: docs/design.md, section 4 Behavior
 - id: explicit-offset-required
   kind: correctness
   components:
   - json-api
   tier: correctness-only
-  conditions: 'The JSON API accepts a timestamp only with an explicit offset, so a request means the same on every server. Anything else is refused with an error. Voided by: nothing in the plugin''s settings.'
+  conditions: 'The JSON API accepts a timestamp only with an explicit offset, so a request means the same on every server. A value without an offset is refused with an error. Null or an empty value clears the time, and an empty updated_since is ignored. Voided by: nothing in the plugin''s settings.'
   violation_symptoms:
   - wrong-output
   provenance:
@@ -603,18 +667,18 @@ properties_claimed:
   - json-api
   - issue-times
   tier: correctness-only
-  conditions: 'After a normal save, the date in Redmine and the date part of the stored time are the same day in the reference zone. A copied issue keeps its times. Voided by: changes that bypass ActiveRecord callbacks, and a later change of the reference zone.'
+  conditions: 'After a normal save, the date in Redmine and the date part of the stored time are the same day in the reference zone. A copied issue keeps its times if its tracker is enabled. When Redmine moves the dates itself, or while the tracker is switched off, a due time that no longer fits is dropped. Voided by: changes that bypass ActiveRecord callbacks, and a later change of the reference zone.'
   violation_symptoms:
   - wrong-output
   provenance:
     kind: documented
-    source: docs/design.md, section 2 Approach
+    source: docs/design.md, sections 2 and 4
 - id: custom-value-format-checked
   kind: correctness
   components:
   - issue-times
   tier: correctness-only
-  conditions: 'A value of a "Date and time" custom field is a valid local timestamp in the one stored format, or it is refused. Voided by: nothing in the plugin''s settings.'
+  conditions: 'A value of a "Date and time" custom field has the one stored format, or it is refused. A day that does not exist in its month, such as 30 February, is not refused. Voided by: nothing in the plugin''s settings.'
   violation_symptoms:
   - wrong-output
   provenance:
@@ -625,7 +689,7 @@ properties_claimed:
   components:
   - issue-times
   tier: correctness-only
-  conditions: 'An issue without times, or of a tracker that is not enabled, behaves as in stock Redmine. Voided by: nothing in the plugin''s settings.'
+  conditions: 'An issue without times behaves as in stock Redmine. On a tracker that is not enabled no times can be entered; stored ones still follow the dates. Voided by: nothing in the plugin''s settings.'
   violation_symptoms:
   - crash
   provenance:
@@ -673,9 +737,8 @@ properties_disclaimed:
 - id: write-conflict-detection
   components:
   - json-api
-  - issue-times
   - consistency-tasks
-  conditions: Detection of two people changing the same time at once. absence-based
+  conditions: Detection of two people changing the same time at once through the plugin's JSON API, or while the repair task runs. absence-based
   tier: correctness-only
   false_friend: false
   provenance:
@@ -702,12 +765,12 @@ properties_disclaimed:
 - id: list-of-cleared-times
   components:
   - json-api
-  conditions: A list of times that were cleared since a given moment. absence-based
+  conditions: A list of times that were cleared since a given moment. stated
   tier: correctness-only
   false_friend: true
   provenance:
-    kind: assumption
-    question_id: Q8
+    kind: documented
+    source: README.md, REST API
 - id: transport-security
   components:
   - json-api
@@ -766,10 +829,10 @@ known_misuses:
   components:
   - json-api
   pattern: Polling the project list and treating absent rows as unchanged
-  safer_alternative: read the full list from time to time and compare
+  safer_alternative: compare against a full read, or watch updated_on of the issue
   provenance:
-    kind: assumption
-    question_id: Q8
+    kind: documented
+    source: README.md, REST API
 known_non_findings:
 - id: one-clock-for-everyone
   symptom: wrong-output

@@ -1,13 +1,13 @@
 {
   "spec_version": 1,
   "repository": "https://github.com/gtt-project/redmine_issue_datetime",
-  "commit": "4e03eece31758222b277d63c0e7985ca93f73264",
+  "commit": "a73fc0eb60db60a93b598462d4aa3e2ba46af09a",
   "date": "2026-12-24",
   "scope_subpath": null,
   "description": "The plugin runs inside one Redmine process, on Redmine 6.0 or later, and needs\nno other plugin *(documented, README.md, Requirements)*. People use it through\nthe issue form, the issue list and custom fields. Schedulers and sync clients\nuse its JSON API *(documented, README.md, Features)*. An issue without times\nbehaves exactly like stock Redmine *(documented, README.md, opening\nparagraphs)*.",
   "confidence": {
-    "documented": 75,
-    "inferred": 32
+    "documented": 84,
+    "inferred": 29
   },
   "components": [
     {
@@ -29,6 +29,7 @@
       "entry_points": [
         "issue-form-and-redmine-s-issue-api",
         "custom-field-of-the-format-date-and-time",
+        "issue-list-filter-on-a-date-and-time-custom",
         "plugin-settings"
       ],
       "touches": [
@@ -72,9 +73,9 @@
     },
     {
       "component": "issue-times",
-      "boundary": "`issue-times`: reachable from any request in which Redmine creates, changes, copies or shows an issue or a custom value.",
+      "boundary": "`issue-times`: reachable from any request in which Redmine creates, changes, copies, filters or shows an issue or a custom value.",
       "provenance": "documented",
-      "reachability_precondition": "reachable from any request in which Redmine creates, changes, copies or shows an issue or a custom value"
+      "reachability_precondition": "reachable from any request in which Redmine creates, changes, copies, filters or shows an issue or a custom value"
     },
     {
       "component": "consistency-tasks",
@@ -140,6 +141,15 @@
     },
     {
       "entry_point": "issue-form-and-redmine-s-issue-api",
+      "parameter": "identity-of-the-request-resolved-by-redmine",
+      "attacker_controllable": "yes",
+      "component": "issue-times",
+      "caller_must_enforce": "none: time-follows-its-date",
+      "provenance": "documented",
+      "source": "docs/design.md, section 7 API"
+    },
+    {
+      "entry_point": "issue-form-and-redmine-s-issue-api",
       "parameter": "start-time-due-time-all-day",
       "attacker_controllable": "yes",
       "component": "issue-times",
@@ -155,6 +165,15 @@
       "caller_must_enforce": "none: custom-value-format-checked",
       "provenance": "documented",
       "source": "README.md, Custom field format"
+    },
+    {
+      "entry_point": "issue-list-filter-on-a-date-and-time-custom",
+      "parameter": "the-filter-value",
+      "attacker_controllable": "yes",
+      "component": "issue-times",
+      "caller_must_enforce": "none: filter-values-are-parsed",
+      "provenance": "documented",
+      "source": "lib/redmine_issue_datetime/datetime_filter_extension.rb, datetime_bound comment"
     },
     {
       "entry_point": "plugin-settings",
@@ -228,7 +247,7 @@
       "property": "read-needs-issue-visibility",
       "violation_symptom": "info-leak",
       "severity_tier": "security",
-      "conditions": "The JSON API returns times only for issues the user may see in Redmine, one by one and in the project list (app/controllers/issue_datetimes_controller.rb:65, app/controllers/issue_datetimes_controller.rb:48). Voided by: nothing in the plugin's settings.",
+      "conditions": "The JSON API returns times only for issues the user may see in Redmine, one by one and in the project list (app/controllers/issue_datetimes_controller.rb:67, app/controllers/issue_datetimes_controller.rb:50). Voided by: nothing in the plugin's settings.",
       "provenance": "documented",
       "source": "README.md, REST API"
     },
@@ -236,15 +255,39 @@
       "property": "api-write-needs-attribute-edit",
       "violation_symptom": "x-auth-bypass",
       "severity_tier": "security",
-      "conditions": "A write through the JSON API needs Redmine's permission to edit issue attributes. A user who may only add notes is refused (app/controllers/issue_datetimes_controller.rb:71). Voided by: nothing in the plugin's settings.",
+      "conditions": "A write through the JSON API needs Redmine's permission to edit issue attributes. A user who may only add notes is refused (app/controllers/issue_datetimes_controller.rb:76). Voided by: nothing in the plugin's settings.",
       "provenance": "documented",
       "source": "README.md, REST API"
+    },
+    {
+      "property": "time-follows-its-date",
+      "violation_symptom": "x-auth-bypass",
+      "severity_tier": "security",
+      "conditions": "In the endpoint, the issue form and Redmine's own issue API, a user can change a time only where they may change its date. Users who may only add notes, dates that the workflow makes read-only, disabled date fields and parent dates derived from subtasks are covered. When a date itself changes, its time moves along, and a due time that no longer fits can be dropped (lib/redmine_issue_datetime/issue_extension.rb:49). Voided by: nothing in the plugin's settings.",
+      "provenance": "documented",
+      "source": "docs/design.md, section 7 API"
+    },
+    {
+      "property": "filter-values-are-parsed",
+      "violation_symptom": "x-sql-injection",
+      "severity_tier": "security",
+      "conditions": "A filter value on a \"Date and time\" custom field never reaches the database query as unquoted text. Date operators use a parsed date or time, relative ones a number, and any other operator goes through Redmine's own quoting. Voided by: nothing in the plugin's settings.",
+      "provenance": "documented",
+      "source": "lib/redmine_issue_datetime/datetime_filter_extension.rb, datetime_bound comment"
+    },
+    {
+      "property": "time-changes-are-noticed",
+      "violation_symptom": "wrong-output",
+      "severity_tier": "correctness",
+      "conditions": "A change to only a time also updates updated_on and lock_version of the issue, so sync clients and Redmine's own check for concurrent edits notice it. Voided by: the repair task, which changes rows without touching the issue's version.",
+      "provenance": "documented",
+      "source": "docs/design.md, section 4 Behavior"
     },
     {
       "property": "explicit-offset-required",
       "violation_symptom": "wrong-output",
       "severity_tier": "correctness",
-      "conditions": "The JSON API accepts a timestamp only with an explicit offset, so a request means the same on every server. Anything else is refused with an error. Voided by: nothing in the plugin's settings.",
+      "conditions": "The JSON API accepts a timestamp only with an explicit offset, so a request means the same on every server. A value without an offset is refused with an error. Null or an empty value clears the time, and an empty updated_since is ignored. Voided by: nothing in the plugin's settings.",
       "provenance": "documented",
       "source": "README.md, REST API"
     },
@@ -252,15 +295,15 @@
       "property": "date-and-time-agree",
       "violation_symptom": "wrong-output",
       "severity_tier": "correctness",
-      "conditions": "After a normal save, the date in Redmine and the date part of the stored time are the same day in the reference zone. A copied issue keeps its times. Voided by: changes that bypass ActiveRecord callbacks, and a later change of the reference zone.",
+      "conditions": "After a normal save, the date in Redmine and the date part of the stored time are the same day in the reference zone. A copied issue keeps its times if its tracker is enabled. When Redmine moves the dates itself, or while the tracker is switched off, a due time that no longer fits is dropped. Voided by: changes that bypass ActiveRecord callbacks, and a later change of the reference zone.",
       "provenance": "documented",
-      "source": "docs/design.md, section 2 Approach"
+      "source": "docs/design.md, sections 2 and 4"
     },
     {
       "property": "custom-value-format-checked",
       "violation_symptom": "wrong-output",
       "severity_tier": "correctness",
-      "conditions": "A value of a \"Date and time\" custom field is a valid local timestamp in the one stored format, or it is refused. Voided by: nothing in the plugin's settings.",
+      "conditions": "A value of a \"Date and time\" custom field has the one stored format, or it is refused. A day that does not exist in its month, such as 30 February, is not refused. Voided by: nothing in the plugin's settings.",
       "provenance": "documented",
       "source": "README.md, Custom field format"
     },
@@ -268,7 +311,7 @@
       "property": "stock-behaviour-kept",
       "violation_symptom": "crash",
       "severity_tier": "correctness",
-      "conditions": "An issue without times, or of a tracker that is not enabled, behaves as in stock Redmine. Voided by: nothing in the plugin's settings.",
+      "conditions": "An issue without times behaves as in stock Redmine. On a tracker that is not enabled no times can be entered; stored ones still follow the dates. Voided by: nothing in the plugin's settings.",
       "provenance": "documented",
       "source": "README.md, opening paragraphs"
     }
@@ -304,7 +347,7 @@
     },
     {
       "property": "write-conflict-detection",
-      "reason": "Detection of two people changing the same time at once. absence-based",
+      "reason": "Detection of two people changing the same time at once through the plugin's JSON API, or while the repair task runs. absence-based",
       "false_friend": false,
       "provenance": "inferred",
       "source": "open question Q9"
@@ -325,10 +368,10 @@
     },
     {
       "property": "list-of-cleared-times",
-      "reason": "A list of times that were cleared since a given moment. absence-based",
+      "reason": "A list of times that were cleared since a given moment. stated",
       "false_friend": true,
-      "provenance": "inferred",
-      "source": "open question Q8"
+      "provenance": "documented",
+      "source": "README.md, REST API"
     },
     {
       "property": "transport-security",
@@ -340,7 +383,8 @@
   ],
   "attack_classes": [
     "read-times-of-issues-they-may-not-see",
-    "change-dates-or-times",
+    "change-dates-or-times-through-any-route",
+    "change-times-whose-dates-are-read-only",
     "store-inconsistent-data",
     "slow-the-server-down"
   ],
@@ -358,8 +402,8 @@
     },
     {
       "pattern": "Polling the project list and treating absent rows as unchanged",
-      "why_unsafe": "**Polling the project list and treating absent rows as unchanged.** A cleared time leaves no row, so the client keeps an old one. Instead: read the full list from time to time and compare.",
-      "instead": "read the full list from time to time and compare"
+      "why_unsafe": "**Polling the project list and treating absent rows as unchanged.** A cleared time leaves no row, so the client keeps an old one. Instead: compare against a full read, or watch `updated_on` of the issue.",
+      "instead": "compare against a full read, or watch updated_on of the issue"
     }
   ],
   "known_non_findings": [
@@ -411,7 +455,7 @@
     {
       "claim": "Q5: Are the access rules in §1.11 complete and worded correctly?",
       "field": "properties_provided",
-      "proposed": "yes for this draft. Please check the wording before the model is accepted"
+      "proposed": "yes. They now cover the issue form and Redmine's issue API as well as the plugin's own routes. Please check the wording"
     },
     {
       "claim": "Q6: Are administrators, server operators and the network out of scope as attackers?",
@@ -424,19 +468,19 @@
       "proposed": "yes, because Redmine's own issue pages do the same"
     },
     {
-      "claim": "Q8: Is it acceptable that the project list has no limit and does not report cleared times?",
+      "claim": "Q8: Is it acceptable that the project list has no limit?",
       "field": "entry_points",
       "proposed": "yes for now, as a stated limit. Paging would move it to §1.11"
     },
     {
-      "claim": "Q9: Is \"the last write wins\" acceptable for the plugin's API and the repair task?",
+      "claim": "Q9: Is \"a later write wins\" acceptable for the plugin's API and the repair task?",
       "field": "properties_not_provided",
       "proposed": "yes, as a stated limit"
     },
     {
       "claim": "Q10: How is this model kept up to date?",
       "field": "§1.1",
-      "proposed": "`strict` policy, bound again to each release and first of all after the currently open pull requests are merged"
+      "proposed": "`strict` policy, bound again to each release"
     }
   ]
 }
