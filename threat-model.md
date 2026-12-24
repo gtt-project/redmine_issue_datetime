@@ -164,7 +164,7 @@ a setting is supported decides the routing, not whether it is the default.
 | --- | --- | --- | --- | --- |
 | Enabled for trackers | none | issues of other trackers get no time fields | supported | *(documented, README.md, Configuration)* |
 | Time input step | 15 minutes | start and due times are rounded to it; custom field values are not | supported | *(documented, README.md, Configuration)* |
-| Reference time zone | application default | decides which date a time belongs to; changing it later can put stored rows out of step until the check task runs | supported | *(documented, README.md, How times are shown)* |
+| Reference time zone | application default | decides which date a time belongs to; changing it later can put stored rows out of step, so that `date-and-time-agree` no longer holds for them until the repair task corrects them | supported | *(documented, README.md, How times are shown)* |
 
 ## 1.7 Assumptions about inputs
 
@@ -184,8 +184,8 @@ Nothing else of the plugin reads outside data *(maintainer, 2026-12)*.
 | issue form and Redmine's issue API | `start_time`, `due_time`, `all_day` | yes | data | none: date-and-time-agree | *(documented, docs/design.md, section 4 Behavior)* |
 | custom field of the format "Date and time" | the value, `YYYY-MM-DDTHH:MM` without an offset | yes | data | none: custom-value-format-checked | *(documented, README.md, Custom field format)* |
 | issue list filter on a "Date and time" custom field | the filter value | yes | data | none: filter-values-are-parsed | *(documented, `lib/redmine_issue_datetime/datetime_filter_extension.rb`, `datetime_bound` comment)* |
-| plugin settings | trackers, step and reference zone, saved by an administrator | no | data | run the check task after changing the zone or after writes that bypass Redmine | *(documented, README.md, How times are shown)* |
-| rake tasks | the stored rows and dates; the tasks take no arguments | no | data | run the check task after changing the zone or after writes that bypass Redmine | *(documented, README.md, Consistency tasks)* |
+| plugin settings | trackers, step and reference zone, saved by an administrator | no | data | run the check task after changing the zone or after writes that bypass Redmine, and the repair task if it finds something | *(documented, README.md, How times are shown)* |
+| rake tasks | the stored rows and dates; the tasks take no arguments | no | data | run the check task after changing the zone or after writes that bypass Redmine, and the repair task if it finds something | *(documented, README.md, Consistency tasks)* |
 
 Contract-dimension matrix, one row per dimension and in-scope component:
 
@@ -359,8 +359,8 @@ and stolen API keys are the operator's and the user's concern *(maintainer,
 - Limit request rates in front of Redmine if untrusted users can reach the API.
   (`limit-request-rates-in-front`) *(maintainer, 2026-12)*
 - Run the check task after raw SQL, a restore or a change of the reference
-  zone. (`check-after-bypassing-writes`) *(documented, README.md, Consistency
-  tasks)*
+  zone. It only reports; run the repair task if it finds something.
+  (`check-after-bypassing-writes`) *(documented, README.md, Consistency tasks)*
 - API clients: send timestamps with an offset. (`send-explicit-offsets`)
   *(documented, README.md, REST API)*
 
@@ -368,8 +368,8 @@ and stolen API keys are the operator's and the user's concern *(maintainer,
 
 - **Changing the reference zone on an instance with stored times.** Stored
   moments can then fall on another day than the issue's date. Instead: change
-  it before use, or run the check task afterwards. *(documented, README.md, How
-  times are shown)*
+  it before use, or run the check task afterwards and the repair task if it
+  finds something. *(documented, README.md, How times are shown)*
 - **Polling the project list and treating absent rows as unchanged.** A cleared
   time leaves no row, so the client keeps an old one. Instead: compare against
   a full read, or watch `updated_on` of the issue. *(documented, README.md,
