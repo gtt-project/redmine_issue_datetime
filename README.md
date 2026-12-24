@@ -79,12 +79,14 @@ make existing rows inconsistent; run the check task below afterwards.
 
 The plugin also registers a `datetime` custom field format next to the
 built-in `date` one. Values are stored as naive local timestamps in the
-reference zone (for example `2026-08-03T09:15`) and support filtering and
-grouping. Unlike the start/due times, custom field values are not
-snapped to the step: an arbitrary datetime field may legitimately record
-an off-grid moment. Currently offered for issue custom fields
+reference zone (for example `2026-08-03T09:15`) and support filtering by
+day (with Redmine's date operators) and grouping. As with other dates,
+relative operators such as "today" use the day of the user who runs the
+filter. Unlike the start/due times, custom field values are not snapped to
+the step: an arbitrary datetime field may legitimately record an off-grid
+moment. The format is meant for issue custom fields
 ([#15](https://github.com/gtt-project/redmine_issue_datetime/issues/15)
-tracks widening the scope).
+tracks the wider scope).
 
 ## REST API
 
